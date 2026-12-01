@@ -1,0 +1,56 @@
+# 单元测试，加上用钉住校验值的上游版本真的打一遍、冒烟一遍。不发布任何东西。
+name: ci
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "index.json"]
+  pull_request:
+    paths-ignore: ["**.md", "index.json"]
+
+permissions: {}
+
+# 写明 bash 才带 pipefail，管道前面的命令失败不会被吞掉
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      matrix: ${{ steps.tools.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install patchelf
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -q -y --no-install-recommends patchelf
+      - name: Unit tests
+        run: python3 -m unittest -v
+      - name: List tools
+        id: tools
+        run: python3 -m packager tools
+
+  package:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.test.outputs.matrix) }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/package.yml
+    with:
+      tool: ${{ matrix.tool }}
+      version: ${{ matrix.version }}
+      revision: ${{ matrix.revision }}

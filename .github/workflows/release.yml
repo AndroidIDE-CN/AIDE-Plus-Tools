@@ -1,0 +1,137 @@
+# 每天看一次上游；有新的稳定版就打包、验证、发布，再更新 index.json。
+# 手动触发可以指定工具 / 版本 / 通道（预发布只能这样发），或强制重打（修订号加一）。
+name: release
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      tool:
+        description: 工具
+        type: choice
+        options: [all, clice, codegraph]
+        default: all
+      version:
+        description: 上游版本号（空 = 该通道最新；要选定一个工具）
+        type: string
+        default: ""
+      channel:
+        description: 通道
+        type: choice
+        options: [stable, preview]
+        default: stable
+      force:
+        description: 已发布过也重打
+        type: boolean
+        default: false
+
+permissions: {}
+
+# 写明 bash 才带 pipefail，管道前面的命令失败不会被吞掉
+defaults:
+  run:
+    shell: bash
+
+# 同时只发一批：修订号按已发布的 Release 算，两批一起算会得到同一个号
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Plan
+        id: plan
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TOOL: ${{ inputs.tool || 'all' }}
+          VERSION: ${{ inputs.version }}
+          CHANNEL: ${{ inputs.channel || 'stable' }}
+          FORCE: ${{ inputs.force && '--force' || '' }}
+        run: python3 -m packager plan --tool "$TOOL" --version "$VERSION" --channel "$CHANNEL" $FORCE | tee -a "$GITHUB_STEP_SUMMARY"
+      # 只提示，不自动升级：换运行库要人看过、冒烟过再改清单
+      - name: Check for newer runtime libraries
+        continue-on-error: true
+        run: python3 -m packager runtime check | tee -a "$GITHUB_STEP_SUMMARY"
+
+  package:
+    needs: plan
+    if: needs.plan.outputs.matrix != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/package.yml
+    with:
+      tool: ${{ matrix.tool }}
+      version: ${{ matrix.version }}
+      revision: ${{ matrix.revision }}
+
+  # 一个工具没通过验证不妨碍别的：没通过的没有 verified-* 产物，下载这一步就会失败
+  publish:
+    needs: [plan, package]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.matrix != '[]' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GITHUB_TOKEN: ${{ github.token }}
+      TOOL: ${{ matrix.tool }}
+      TAG: ${{ matrix.tag }}
+      CHANNEL: ${{ matrix.channel }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verified-${{ matrix.tag }}
+          path: out
+      - name: Check the files once more
+        run: |
+          cd out
+          sha256sum --check "$TAG.sha256"
+      - name: Keep a copy of the runtime packages
+        run: |
+          python3 -m packager runtime fetch --out runtime-archive
+          bash .github/scripts/archive_runtime.sh runtime-archive
+      - name: Publish
+        run: bash .github/scripts/publish.sh out "$TAG" "$CHANNEL"
+
+  index:
+    needs: [plan, publish]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: index
+      cancel-in-progress: false
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - name: Update index.json
+        run: bash .github/scripts/update_index.sh

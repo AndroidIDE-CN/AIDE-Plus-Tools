@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "packages": {
+    "glibc": {
+      "version": "2.44",
+      "url": "https://packages-cf.termux.dev/apt/termux-glibc/pool/stable/g/glibc/glibc_2.44_aarch64.deb",
+      "sha256": "5392d254e84c436e96783bcb6ffffe429d6b24c7ad00490f23f06f66c4769fb6",
+      "size": 9813364,
+      "directory": "data/data/com.termux/files/usr/glibc/lib",
+      "license": "LGPL-2.1-or-later",
+      "homepage": "https://www.gnu.org/software/libc/",
+      "sources": [
+        "https://ftp.gnu.org/gnu/libc/glibc-2.44.tar.xz",
+        "https://github.com/termux-pacman/glibc-packages/tree/c2b00b9e5c58d87f548b1793149d389f48bf9bc5/gpkg/glibc"
+      ],
+      "files": {
+        "ld-linux-aarch64.so.1": {
+          "sha256": "ca4af7c4022222bb405b0b601d818506ea608a2242f3cce43bd0b56b71f94530",
+          "executable": true
+        },
+        "libc.so.6": {
+          "sha256": "cb7b001c0d4030119eb9010ae2d747fcbc51108cfb1e0940fa78618d78dc9ae9"
+        },
+        "libdl.so.2": {
+          "sha256": "9c8504547ea2ae94146760551135ae49b19659ee3f6d913c1f2f055695a7fce7"
+        },
+        "libm.so.6": {
+          "sha256": "6e070086457ddc46e8fbbd2ed11a63bb0a394e9eeb41bbfbe1825aa286f9cbb1"
+        },
+        "libpthread.so.0": {
+          "sha256": "adf2a3b38694cdd6b8e6c08f56a64786420cb20d736ceece48c3871147357ff2"
+        },
+        "librt.so.1": {
+          "sha256": "a941a6c9eb45597c47597e7711e8cd24b039eb488f20337d2a96e35c22daf327"
+        }
+      }
+    },
+    "gcc-libs-glibc": {
+      "version": "14.2.1-1",
+      "url": "https://packages-cf.termux.dev/apt/termux-glibc/pool/stable/g/gcc-libs-glibc/gcc-libs-glibc_14.2.1-1_aarch64.deb",
+      "sha256": "919c2e80a629d674dd450b0a0edd11378284f1ed9d2a8fd3c9c91d7ac72f041f",
+      "size": 24314568,
+      "directory": "data/data/com.termux/files/usr/glibc/lib",
+      "license": "GPL-3.0-or-later WITH GCC-exception-3.1",
+      "homepage": "https://gcc.gnu.org/",
+      "sources": [
+        "https://sourceware.org/git/?p=gcc.git;a=commit;h=a8ee522c5923ba17851e4b71316a2dff19d6368f",
+        "https://github.com/termux-pacman/glibc-packages/tree/7b6c8c43405d9a7cd4fb21cf0b715da298a71e20/gpkg/gcc-libs"
+      ],
+      "files": {
+        "libgcc_s.so.1": {
+          "sha256": "22d5db25fece632754f7a0fb1c6586eb6e93eab6a5866da487b86f115d4e389d",
+          "strip": true,
+          "packaged": "b25540d2b21f89c1b064c4883a6ac6ee0440781daf1db1dc86e9e5acea90fd7f"
+        },
+        "libstdc++.so.6": {
+          "sha256": "4205855cce5501831acbcb88b024f705ec0f355ca8ea0ad62228848081e9520d",
+          "strip": true,
+          "packaged": "60ea42e78589e3c27793cf89af9753123f48c6fbc4abdc9e116c27da256cdc3d"
+        }
+      }
+    }
+  }
+}

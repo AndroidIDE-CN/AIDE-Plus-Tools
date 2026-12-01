@@ -1,0 +1,130 @@
+{
+  "id": "codegraph",
+  "name": "CodeGraph",
+  "summary": "Code knowledge graph for AI agents (bundles Node.js)",
+  "homepage": "https://github.com/colbymchenry/codegraph",
+  "license": "MIT",
+  "source": {
+    "repository": "colbymchenry/codegraph",
+    "tag": "v{version}",
+    "asset": "codegraph-linux-arm64.tar.gz",
+    "checksums": "SHA256SUMS",
+    "root": "codegraph-linux-arm64"
+  },
+  "known": {
+    "1.6.7": "bc1628a1c1aed58db08976fcbf7f297c9a166b6a112c09ca08c588549c4e4dec"
+  },
+  "package": {
+    "entry": "node",
+    "libraries": "glibc",
+    "launch": "bind:glibc=/lib",
+    "minApi": 26
+  },
+  "runtime": [
+    {
+      "package": "glibc",
+      "files": [
+        "ld-linux-aarch64.so.1",
+        "libc.so.6",
+        "libdl.so.2",
+        "libm.so.6",
+        "libpthread.so.0",
+        "librt.so.1"
+      ]
+    },
+    {
+      "package": "gcc-libs-glibc",
+      "files": [
+        "libgcc_s.so.1",
+        "libstdc++.so.6"
+      ]
+    }
+  ],
+  "licenses": [
+    {
+      "name": "CodeGraph",
+      "spdx": "MIT",
+      "file": "licenses/CodeGraph.txt",
+      "source": "repo:licenses/codegraph-LICENSE.txt",
+      "url": "https://github.com/colbymchenry/codegraph"
+    },
+    {
+      "name": "Node.js",
+      "spdx": "MIT",
+      "file": "licenses/Node.js.txt",
+      "source": "repo:licenses/node-LICENSE.txt",
+      "url": "https://github.com/nodejs/node"
+    },
+    {
+      "name": "GNU C Library",
+      "spdx": "LGPL-2.1-or-later",
+      "file": "licenses/LGPL-2.1.txt",
+      "source": "repo:licenses/LGPL-2.1.txt",
+      "url": "https://www.gnu.org/software/libc/"
+    },
+    {
+      "name": "GCC runtime libraries",
+      "spdx": "GPL-3.0-or-later WITH GCC-exception-3.1",
+      "file": "licenses/GPL-3.0.txt",
+      "source": "repo:licenses/GPL-3.0.txt",
+      "url": "https://gcc.gnu.org/"
+    },
+    {
+      "name": "GCC Runtime Library Exception",
+      "spdx": "GCC-exception-3.1",
+      "file": "licenses/GCC-RUNTIME-EXCEPTION-3.1.txt",
+      "source": "repo:licenses/GCC-RUNTIME-EXCEPTION-3.1.txt",
+      "url": "https://www.gnu.org/licenses/gcc-exception-3.1.html"
+    }
+  ],
+  "smoke": [
+    {
+      "type": "command",
+      "title": "codegraph --version",
+      "env": {
+        "CODEGRAPH_TELEMETRY": "0",
+        "DO_NOT_TRACK": "1",
+        "CODEGRAPH_NO_DAEMON": "1"
+      },
+      "run": [
+        "{root}/glibc/ld-linux-aarch64.so.1",
+        "--library-path",
+        "{root}/glibc",
+        "{root}/node",
+        "--liftoff-only",
+        "--disable-warning=ExperimentalWarning",
+        "--max-semi-space-size=16",
+        "{root}/lib/dist/bin/codegraph.js",
+        "--version"
+      ],
+      "expect": [
+        "{version}"
+      ]
+    },
+    {
+      "type": "command",
+      "title": "codegraph init",
+      "project": "smoke",
+      "env": {
+        "CODEGRAPH_TELEMETRY": "0",
+        "DO_NOT_TRACK": "1",
+        "CODEGRAPH_NO_DAEMON": "1"
+      },
+      "run": [
+        "{root}/glibc/ld-linux-aarch64.so.1",
+        "--library-path",
+        "{root}/glibc",
+        "{root}/node",
+        "--liftoff-only",
+        "--disable-warning=ExperimentalWarning",
+        "--max-semi-space-size=16",
+        "{root}/lib/dist/bin/codegraph.js",
+        "init",
+        "{project}"
+      ],
+      "exists": [
+        "{project}/.codegraph"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+# 打一个包并验证：x64 上打包（打两次比字节），arm64 上核对、冒烟。
+# 只有读权限；通过验证的文件放进产物 verified-<tag>，发布由 release.yml 做。
+name: package
+
+on:
+  workflow_call:
+    inputs:
+      tool:
+        required: true
+        type: string
+      version:
+        required: true
+        type: string
+      revision:
+        required: true
+        type: string
+
+permissions: {}
+
+# 写明 bash 才带 pipefail，管道前面的命令失败不会被吞掉
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: build ${{ inputs.tool }} ${{ inputs.version }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      TOOL: ${{ inputs.tool }}
+      VERSION: ${{ inputs.version }}
+      REVISION: ${{ inputs.revision }}
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Ubuntu 24.04 的 patchelf 是 0.18.0；版本不对时打包脚本会拒绝
+      - name: Install patchelf
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -q -y --no-install-recommends patchelf
+          patchelf --version
+      - name: Build
+        run: python3 -m packager build --tool "$TOOL" --version "$VERSION" --revision "$REVISION" --out out
+      - name: Build again and compare
+        run: |
+          python3 -m packager build --tool "$TOOL" --version "$VERSION" --revision "$REVISION" --out out-again
+          diff -r out out-again
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: built-${{ inputs.tool }}-${{ inputs.version }}-${{ inputs.revision }}
+          path: out
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  smoke:
+    name: smoke ${{ inputs.tool }} ${{ inputs.version }}
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      TAG: ${{ inputs.tool }}-${{ inputs.version }}-${{ inputs.revision }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: built-${{ inputs.tool }}-${{ inputs.version }}-${{ inputs.revision }}
+          path: out
+      - name: Verify against the official release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -m packager verify "out/$TAG-android-arm64.zip"
+      - name: Smoke test
+        run: |
+          uname -m
+          python3 -m packager smoke "out/$TAG-android-arm64.zip"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verified-${{ inputs.tool }}-${{ inputs.version }}-${{ inputs.revision }}
+          path: out
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

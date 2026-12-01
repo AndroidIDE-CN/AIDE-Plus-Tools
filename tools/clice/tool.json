@@ -1,0 +1,109 @@
+{
+  "id": "clice",
+  "name": "clice",
+  "summary": "C/C++ language server",
+  "homepage": "https://github.com/clice-io/clice",
+  "license": "Apache-2.0",
+  "source": {
+    "repository": "clice-io/clice",
+    "tag": "v{version}",
+    "asset": "clice-{version}.aarch64-unknown-linux-gnu.tar.gz",
+    "root": "clice"
+  },
+  "known": {
+    "1.0.0": "b7eb6ce65afb9cdc5229dadf1b1a561485dcdb292a06d68857cd6097716f08ba"
+  },
+  "package": {
+    "entry": "bin/clice",
+    "libraries": "lib",
+    "launch": "cwd:bin",
+    "minApi": 26
+  },
+  "patchelf": "0.18.0",
+  "patches": [
+    {
+      "file": "bin/clice",
+      "interpreter": "../lib/ld-linux-aarch64.so.1",
+      "runpath": "../lib"
+    }
+  ],
+  "runtime": [
+    {
+      "package": "glibc",
+      "files": [
+        "ld-linux-aarch64.so.1",
+        "libc.so.6",
+        "libdl.so.2",
+        "libm.so.6",
+        "libpthread.so.0",
+        "librt.so.1"
+      ]
+    }
+  ],
+  "licenses": [
+    {
+      "name": "clice",
+      "spdx": "Apache-2.0",
+      "file": "LICENSE",
+      "source": "upstream:LICENSE",
+      "url": "https://github.com/clice-io/clice"
+    },
+    {
+      "name": "GNU C Library",
+      "spdx": "LGPL-2.1-or-later",
+      "file": "licenses/LGPL-2.1.txt",
+      "source": "repo:licenses/LGPL-2.1.txt",
+      "url": "https://www.gnu.org/software/libc/"
+    }
+  ],
+  "smoke": [
+    {
+      "type": "command",
+      "title": "clice --version",
+      "cwd": "{root}/bin",
+      "run": [
+        "{root}/bin/clice",
+        "--version"
+      ],
+      "expect": [
+        "clice version {version}"
+      ]
+    },
+    {
+      "type": "lsp",
+      "title": "clice serve",
+      "cwd": "{root}/bin",
+      "run": [
+        "{root}/bin/clice",
+        "serve"
+      ],
+      "project": "smoke",
+      "open": "main.cpp",
+      "language": "cpp",
+      "write": {
+        "compile_commands.json": "[{\"directory\":\"{project}\",\"file\":\"{project}/main.cpp\",\"arguments\":[\"{compiler}\",\"-std=c++17\",\"-c\",\"{project}/main.cpp\"]}]\n"
+      },
+      "options": {
+        "cache_dir": "{temp}/state",
+        "logging_dir": "{temp}/state/logs",
+        "rules": [
+          {
+            "compile_commands": [
+              "{project}"
+            ]
+          }
+        ]
+      },
+      "capabilities": [
+        "completionProvider",
+        "definitionProvider",
+        "hoverProvider"
+      ],
+      "diagnostic": "undeclared",
+      "completion": {
+        "after": "point.",
+        "label": "width"
+      }
+    }
+  ]
+}

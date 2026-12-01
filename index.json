@@ -1,4 +1,94 @@
 {
   "schema": 1,
-  "components": []
+  "components": [
+    {
+      "id": "codegraph",
+      "name": "CodeGraph",
+      "summary": "Code knowledge graph for AI agents (bundles Node.js)",
+      "homepage": "https://github.com/colbymchenry/codegraph",
+      "license": "MIT",
+      "releases": [
+        {
+          "id": "codegraph",
+          "version": "1.6.7",
+          "revision": 1,
+          "channel": "stable",
+          "abi": "arm64-v8a",
+          "minApi": 26,
+          "entry": "node",
+          "libraries": "glibc",
+          "launch": "bind:glibc=/lib",
+          "requiresGlibc": "2.28",
+          "upstream": {
+            "version": "1.6.7",
+            "tag": "v1.6.7",
+            "commit": "1dd70eb2f9987e2110f8962557f467f6107a94ae",
+            "page": "https://github.com/colbymchenry/codegraph/releases/tag/v1.6.7",
+            "url": "https://github.com/colbymchenry/codegraph/releases/download/v1.6.7/codegraph-linux-arm64.tar.gz",
+            "sha256": "bc1628a1c1aed58db08976fcbf7f297c9a166b6a112c09ca08c588549c4e4dec",
+            "size": 64799670
+          },
+          "runtime": [
+            {
+              "name": "glibc",
+              "version": "2.44",
+              "license": "LGPL-2.1-or-later",
+              "url": "https://packages-cf.termux.dev/apt/termux-glibc/pool/stable/g/glibc/glibc_2.44_aarch64.deb",
+              "sha256": "5392d254e84c436e96783bcb6ffffe429d6b24c7ad00490f23f06f66c4769fb6"
+            },
+            {
+              "name": "gcc-libs-glibc",
+              "version": "14.2.1-1",
+              "license": "GPL-3.0-or-later WITH GCC-exception-3.1",
+              "url": "https://packages-cf.termux.dev/apt/termux-glibc/pool/stable/g/gcc-libs-glibc/gcc-libs-glibc_14.2.1-1_aarch64.deb",
+              "sha256": "919c2e80a629d674dd450b0a0edd11378284f1ed9d2a8fd3c9c91d7ac72f041f"
+            }
+          ],
+          "license": "MIT",
+          "licenses": [
+            {
+              "name": "CodeGraph",
+              "spdx": "MIT",
+              "file": "licenses/CodeGraph.txt",
+              "url": "https://github.com/colbymchenry/codegraph"
+            },
+            {
+              "name": "Node.js",
+              "spdx": "MIT",
+              "file": "licenses/Node.js.txt",
+              "url": "https://github.com/nodejs/node"
+            },
+            {
+              "name": "GNU C Library",
+              "spdx": "LGPL-2.1-or-later",
+              "file": "licenses/LGPL-2.1.txt",
+              "url": "https://www.gnu.org/software/libc/"
+            },
+            {
+              "name": "GCC runtime libraries",
+              "spdx": "GPL-3.0-or-later WITH GCC-exception-3.1",
+              "file": "licenses/GPL-3.0.txt",
+              "url": "https://gcc.gnu.org/"
+            },
+            {
+              "name": "GCC Runtime Library Exception",
+              "spdx": "GCC-exception-3.1",
+              "file": "licenses/GCC-RUNTIME-EXCEPTION-3.1.txt",
+              "url": "https://www.gnu.org/licenses/gcc-exception-3.1.html"
+            }
+          ],
+          "payload": {
+            "files": 1690,
+            "bytes": 313632094
+          },
+          "tag": "codegraph-1.6.7-1",
+          "sha256": "6dee37919e25cd0695af0ed80aad678653f452bb0b6246ef03904e453ac1c71f",
+          "size": 67205353,
+          "expandedSize": 313634484,
+          "url": "https://github.com/AndroidIDE-CN/AIDE-Plus-Tools/releases/download/codegraph-1.6.7-1/codegraph-1.6.7-1-android-arm64.zip",
+          "publishedAt": "2026-12-01T11:29:05Z"
+        }
+      ]
+    }
+  ]
 }

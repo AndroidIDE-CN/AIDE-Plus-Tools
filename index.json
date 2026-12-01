@@ -2,6 +2,70 @@
   "schema": 1,
   "components": [
     {
+      "id": "clice",
+      "name": "clice",
+      "summary": "C/C++ language server",
+      "homepage": "https://github.com/clice-io/clice",
+      "license": "Apache-2.0",
+      "releases": [
+        {
+          "id": "clice",
+          "version": "1.0.0",
+          "revision": 1,
+          "channel": "stable",
+          "abi": "arm64-v8a",
+          "minApi": 26,
+          "entry": "bin/clice",
+          "libraries": "lib",
+          "launch": "cwd:bin",
+          "requiresGlibc": "2.17",
+          "upstream": {
+            "version": "1.0.0",
+            "tag": "v1.0.0",
+            "commit": "92d26ad688e439961d6176cf3d30270bd898c55e",
+            "page": "https://github.com/clice-io/clice/releases/tag/v1.0.0",
+            "url": "https://github.com/clice-io/clice/releases/download/v1.0.0/clice-1.0.0.aarch64-unknown-linux-gnu.tar.gz",
+            "sha256": "b7eb6ce65afb9cdc5229dadf1b1a561485dcdb292a06d68857cd6097716f08ba",
+            "size": 25833874
+          },
+          "runtime": [
+            {
+              "name": "glibc",
+              "version": "2.44",
+              "license": "LGPL-2.1-or-later",
+              "url": "https://packages-cf.termux.dev/apt/termux-glibc/pool/stable/g/glibc/glibc_2.44_aarch64.deb",
+              "sha256": "5392d254e84c436e96783bcb6ffffe429d6b24c7ad00490f23f06f66c4769fb6"
+            }
+          ],
+          "license": "Apache-2.0",
+          "licenses": [
+            {
+              "name": "clice",
+              "spdx": "Apache-2.0",
+              "file": "LICENSE",
+              "url": "https://github.com/clice-io/clice"
+            },
+            {
+              "name": "GNU C Library",
+              "spdx": "LGPL-2.1-or-later",
+              "file": "licenses/LGPL-2.1.txt",
+              "url": "https://www.gnu.org/software/libc/"
+            }
+          ],
+          "payload": {
+            "files": 327,
+            "bytes": 84107795
+          },
+          "tag": "clice-1.0.0-1",
+          "sha256": "527b49f69b6da6dd103ecbd76781937c6306b7e3df46312d50d3073971ba15c8",
+          "size": 27538724,
+          "expandedSize": 84109242,
+          "url": "https://github.com/AndroidIDE-CN/AIDE-Plus-Tools/releases/download/clice-1.0.0-1/clice-1.0.0-1-android-arm64.zip",
+          "publishedAt": "2026-12-01T11:37:54Z"
+        }
+      ]
+    },
+    {
       "id": "codegraph",
       "name": "CodeGraph",
       "summary": "Code knowledge graph for AI agents (bundles Node.js)",

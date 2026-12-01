@@ -61,6 +61,12 @@ class SmokeTest(unittest.TestCase):
     def test_language_server(self):
         self.lsp()
 
+    def test_a_server_that_compiles_on_request(self):
+        self.lsp("lazy", prime="textDocument/documentSymbol")
+        with mock.patch("packager.smoke.LSP_TIMEOUT", 1), self.assertRaises(PackagerError) as caught:
+            self.lsp("lazy")
+        self.assertIn("publishDiagnostics", str(caught.exception))
+
     def test_failing_language_servers(self):
         with mock.patch("packager.smoke.LSP_TIMEOUT", 3):
             for fault, text in (("capability", "completionProvider"), ("crash", "退出了"), ("completion", "width"), ("exit", "退出码 5")):

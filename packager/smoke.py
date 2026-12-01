@@ -140,7 +140,7 @@ class LspClient:
     def notify(self, method, params):
         self._send({"method": method, "params": params})
 
-    def request(self, method, params, timeout=LSP_TIMEOUT):
+    def request(self, method, params, timeout=None):
         self._id += 1
         wanted = self._id
         self._send({"id": wanted, "method": method, "params": params})
@@ -149,14 +149,14 @@ class LspClient:
             raise PackagerError(f"{method} 出错：{message['error']}")
         return message.get("result")
 
-    def wait_notification(self, method, accept, timeout=LSP_TIMEOUT):
+    def wait_notification(self, method, accept, timeout=None):
         for message in self.notifications:
             if message["method"] == method and accept(message["params"]):
                 return message["params"]
         return self._until(lambda m: m.get("method") == method and accept(m.get("params")), timeout, method)["params"]
 
     def _until(self, accept, timeout, what):
-        deadline = time.monotonic() + timeout
+        deadline = time.monotonic() + (LSP_TIMEOUT if timeout is None else timeout)
         while True:
             try:
                 message = self._messages.get(timeout=max(0.01, deadline - time.monotonic()))
@@ -222,6 +222,9 @@ def _lsp(step, values, log):
         client.notify("initialized", {})
         client.notify("textDocument/didOpen", {"textDocument": {
             "uri": uri, "languageId": step["language"], "version": 1, "text": text}})
+        if "prime" in step:
+            # clice 打开文件只建索引，来了请求才编译、才推诊断
+            client.request(step["prime"], {"textDocument": {"uri": uri}})
         wanted = step["diagnostic"]
         # 部分服务器先发一份空的，等到真正编译出结果的那份
         params = client.wait_notification("textDocument/publishDiagnostics", lambda p: p["uri"] == uri and any(

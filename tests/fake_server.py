@@ -39,9 +39,14 @@ while True:
         if fault == "crash":
             sys.exit(7)
         send(method="textDocument/publishDiagnostics", params={"uri": uri, "diagnostics": []})
-        if fault != "silent":
+        if fault != "lazy":
             send(method="textDocument/publishDiagnostics",
                  params={"uri": uri, "diagnostics": [{"message": "use of undeclared identifier\nmore"}]})
+    elif method == "textDocument/documentSymbol":
+        # 有的服务器来了请求才编译、才推诊断
+        send(method="textDocument/publishDiagnostics", params={"uri": message["params"]["textDocument"]["uri"],
+                                                               "diagnostics": [{"message": "use of undeclared identifier"}]})
+        send(id=message["id"], result=[])
     elif method == "textDocument/completion":
         position = message["params"]["position"]
         label = "width" if position == {"line": 1, "character": 6} and fault != "completion" else "other"

@@ -99,6 +99,7 @@
         "definitionProvider",
         "hoverProvider"
       ],
+      "prime": "textDocument/documentSymbol",
       "diagnostic": "undeclared",
       "completion": {
         "after": "point.",

@@ -3,7 +3,7 @@
 import re
 import unittest
 
-from packager.tool import ROOT, tool_ids
+from packager.tool import ROOT, Prebuilt, load_tool, tool_ids
 
 WORKFLOWS = sorted((ROOT / ".github" / "workflows").glob("*.yml"))
 SCRIPTS = sorted((ROOT / ".github" / "scripts").glob("*.sh"))
@@ -82,7 +82,7 @@ class WorkflowTest(unittest.TestCase):
 
     def test_the_manual_choices_list_every_tool(self):
         options = re.search(r"options: \[all, ([^\]]+)\]", text("release.yml")).group(1)
-        self.assertEqual(tool_ids(), sorted(options.split(", ")))
+        self.assertEqual([i for i in tool_ids() if not isinstance(load_tool(i), Prebuilt)], sorted(options.split(", ")))
 
     def test_scripts_stop_at_the_first_error(self):
         for path in SCRIPTS:

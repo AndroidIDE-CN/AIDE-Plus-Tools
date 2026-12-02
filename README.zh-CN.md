@@ -4,11 +4,13 @@
 
 把开发工具官方的 **aarch64 Linux** 构建重新打成 **arm64 Android** 上能跑的包，作为 GitHub Release 发布，并列在
 [`index.json`](index.json) 里。AIDE+ 读这个文件来安装、升级工具；这里不编译任何东西，应用也不内置任何工具。
+kotlinc 例外：官方没有能在 Android 上跑的构建，包里是 AIDE+ 仓库构建好的文件。
 
 | 工具 | 上游 | 改了什么 |
 |---|---|---|
 | clice（C/C++ 语言服务器） | [clice-io/clice](https://github.com/clice-io/clice) | `bin/clice` 的 ELF 解释器与 RUNPATH，见 [tools/clice](tools/clice/README.md) |
 | CodeGraph（给 AI 用的代码图谱，自带 Node.js） | [colbymchenry/codegraph](https://github.com/colbymchenry/codegraph) | 不改，见 [tools/codegraph](tools/codegraph/README.md) |
+| kotlinc（Kotlin 编译器，带 KSP 与常用编译器插件） | [JetBrains/kotlin](https://github.com/JetBrains/kotlin) | 在 AIDE+ 仓库里转成 DEX，由人发布，见 [tools/kotlinc](tools/kotlinc/README.md) |
 
 这些是非官方的包。工具本身的问题请先确认官方构建上也有，再向上游反馈。
 

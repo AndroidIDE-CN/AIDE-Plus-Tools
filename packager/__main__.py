@@ -6,9 +6,9 @@ import os
 import sys
 from pathlib import Path
 
-from . import build, index, net, plan, runtime, smoke, upstream, verify
+from . import build, index, net, plan, prebuilt, runtime, smoke, upstream, verify
 from .errors import PackagerError
-from .tool import CHANNELS, load_tool, repository, tool_ids, version_key
+from .tool import CHANNELS, Prebuilt, load_tool, repository, tool_ids, version_key
 
 
 def _parser():
@@ -33,6 +33,11 @@ def _parser():
     built.add_argument("--revision", type=int, default=1)
     built.add_argument("--out", default="out")
 
+    made = add("prebuilt", "把在别处为 Android 构建好的归档打成包（kotlinc）")
+    made.add_argument("tool")
+    made.add_argument("--archive", required=True, help="构建好的归档")
+    made.add_argument("--out", default="out")
+
     verified = add("verify", "独立核对一个打好的包", cache=True)
     verified.add_argument("archive")
 
@@ -52,7 +57,11 @@ def _parser():
 
 
 def _tools(name):
-    return [load_tool(i) for i in (tool_ids() if name == "all" else [name])]
+    """由上游发布重新打包的工具；在别处构建好的不归自动流程管"""
+    tools = [load_tool(i) for i in (tool_ids() if name == "all" else [name])]
+    if name != "all" and isinstance(tools[0], Prebuilt):
+        raise PackagerError(f"{name} 用 prebuilt 命令打包，由人发布")
+    return [tool for tool in tools if not isinstance(tool, Prebuilt)]
 
 
 def _metadata(archive):
@@ -84,8 +93,19 @@ def _plan(args):
     _output(plan.matrix(tools, own, args.channel, args.version, args.force))
 
 
-def _build(args):
+def _prebuilt(args):
     tool = load_tool(args.tool)
+    if not isinstance(tool, Prebuilt):
+        raise PackagerError(f"{args.tool} 由上游的发布打包，用 build")
+    archive, metadata = prebuilt.build(tool, args.archive, args.out)
+    for note in prebuilt.verify(tool, archive, metadata):
+        print(note)
+    print(archive)
+    print(metadata)
+
+
+def _build(args):
+    tool = _tools(args.tool)[0]
     if args.version:
         release = upstream.find(tool, args.version)
     else:
@@ -101,6 +121,10 @@ def _build(args):
 def _verify(args):
     described = json.loads(_metadata(args.archive).read_text(encoding="utf-8"))
     tool = load_tool(described["id"])
+    if isinstance(tool, Prebuilt):
+        for note in prebuilt.verify(tool, args.archive, _metadata(args.archive)):
+            print(note)
+        return
     source = build.fetch_source(tool, upstream.find(tool, described["version"]), args.cache)
     for note in verify.verify(tool, source, args.archive, _metadata(args.archive)):
         print(note)
@@ -108,11 +132,11 @@ def _verify(args):
 
 def _smoke(args):
     described = json.loads(_metadata(args.archive).read_text(encoding="utf-8"))
-    smoke.run(load_tool(described["id"]), args.archive)
+    smoke.run(_tools(described["id"])[0], args.archive)
 
 
 def _index(args):
-    content = index.from_github(_tools("all"))
+    content = index.from_github([load_tool(i) for i in tool_ids()])
     path = Path(args.out)
     if path.is_file() and path.read_text(encoding="utf-8") == content:
         print("index.json 没有变化")
@@ -132,7 +156,7 @@ def _runtime(args):
 
 def main(arguments=None):
     args = _parser().parse_args(arguments)
-    actions = {"plan": _plan, "build": _build, "verify": _verify, "smoke": _smoke, "index": _index, "runtime": _runtime,
+    actions = {"plan": _plan, "build": _build, "prebuilt": _prebuilt, "verify": _verify, "smoke": _smoke, "index": _index, "runtime": _runtime,
                "tools": _known}
     try:
         actions[args.command](args)

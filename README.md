@@ -5,11 +5,14 @@
 Repackages official **aarch64 Linux** builds of developer tools so that they run on **arm64 Android**, publishes them as
 GitHub Releases and lists them in [`index.json`](index.json). The AIDE+ app reads that file to install and upgrade tools;
 nothing in this repository is compiled, and no tool is bundled in the app.
+kotlinc is the exception: there is no official build that runs on Android, so its package holds files built in the AIDE+
+repository.
 
 | Tool | Upstream | What is changed |
 |---|---|---|
 | clice (C/C++ language server) | [clice-io/clice](https://github.com/clice-io/clice) | ELF interpreter and RUNPATH of `bin/clice`; see [tools/clice](tools/clice/README.md) |
 | CodeGraph (code graph for AI agents, bundles Node.js) | [colbymchenry/codegraph](https://github.com/colbymchenry/codegraph) | nothing; see [tools/codegraph](tools/codegraph/README.md) |
+| kotlinc (Kotlin compiler with KSP and the usual compiler plugins) | [JetBrains/kotlin](https://github.com/JetBrains/kotlin) | converted to DEX in the AIDE+ repository and released by hand; see [tools/kotlinc](tools/kotlinc/README.md) |
 
 These are unofficial packages. Please report problems with the tools themselves upstream only after checking that they also
 happen with the official build.

@@ -232,8 +232,13 @@ def build(tool, source, revision, out, cache):
     runtime = load_runtime()
     entries, used, notes = package_entries(tool, source, runtime, cache)
     described = descriptor(tool, source, revision, entries, used)
+    return write(tool, described, entries, out, lambda published: release_notes(tool, source, published, used, notes))
+
+
+def write(tool, described, entries, out, notes):
+    """包、描述、校验文件与 Release 说明（notes(描述) 给出内容）写到 out；返回 (zip 路径, 描述 JSON 路径)"""
     entries = entries + [Entry(DESCRIPTOR, to_json(described).encode("utf-8"))]
-    tag = tool.package_tag(source.version, revision)
+    tag = tool.package_tag(described["version"], described["revision"])
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     archive = out / f"{tag}-android-arm64.zip"
@@ -250,7 +255,7 @@ def build(tool, source, revision, out, cache):
     metadata = out / f"{tag}.json"
     metadata.write_text(to_json(published), encoding="utf-8", newline="\n")
     (out / f"{tag}.sha256").write_text(f"{published['sha256']}  {archive.name}\n", encoding="utf-8", newline="\n")
-    (out / f"{tag}.md").write_text(release_notes(tool, source, published, used, notes), encoding="utf-8", newline="\n")
+    (out / f"{tag}.md").write_text(notes(published), encoding="utf-8", newline="\n")
     return archive, metadata
 
 

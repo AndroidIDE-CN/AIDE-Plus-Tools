@@ -66,26 +66,40 @@ class License:
 
 
 @dataclass(frozen=True)
-class Tool:
+class Package:
+    """两类工具共有的部分：标识、包的布局、许可证、Release 的命名"""
     id: str
     name: str
     summary: str
     homepage: str
     license: str
     directory: Path
+    entry: str
+    libraries: str
+    launch: str
+    min_api: int
+    licenses: tuple
+
+    def package_tag(self, version, revision):
+        return f"{self.id}-{version}-{revision}"
+
+    def parse_package_tag(self, tag):
+        """自己的 Release tag → (版本, 修订号)；不是这个工具的返回 None"""
+        match = re.fullmatch(re.escape(self.id) + r"-(" + _VERSION.pattern + r")-([1-9]\d{0,5})", tag)
+        return (match.group(1), int(match.group(2))) if match else None
+
+
+@dataclass(frozen=True)
+class Tool(Package):
+    """由官方的 aarch64 Linux 构建重新打包的工具"""
     repository: str
     tag: str
     asset: str
     checksums: str
     root: str
-    entry: str
-    libraries: str
-    launch: str
-    min_api: int
     patchelf: str
     patches: tuple
     runtime: tuple
-    licenses: tuple
     known: dict
     smoke: tuple
 
@@ -100,13 +114,13 @@ class Tool:
     def asset_of(self, version):
         return self.asset.replace("{version}", version)
 
-    def package_tag(self, version, revision):
-        return f"{self.id}-{version}-{revision}"
 
-    def parse_package_tag(self, tag):
-        """自己的 Release tag → (版本, 修订号)；不是这个工具的返回 None"""
-        match = re.fullmatch(re.escape(self.id) + r"-(" + _VERSION.pattern + r")-([1-9]\d{0,5})", tag)
-        return (match.group(1), int(match.group(2))) if match else None
+@dataclass(frozen=True)
+class Prebuilt(Package):
+    """在别处为 Android 构建好的工具（packager/prebuilt.py）：这里只加描述与许可证，由人发布"""
+    tag: str
+    page: str
+    known: dict
 
 
 def repository():
@@ -138,6 +152,7 @@ def tool_ids(root=ROOT):
 
 
 def load_tool(tool_id, root=ROOT):
+    """Tool 或 Prebuilt（配置里有 "prebuilt"）"""
     if not _ID.fullmatch(tool_id):
         raise PackagerError(f"工具标识不合法：{tool_id!r}")
     directory = root / "tools" / tool_id
@@ -145,19 +160,24 @@ def load_tool(tool_id, root=ROOT):
         raise PackagerError(f"没有工具 {tool_id}（tools/{tool_id}/tool.json）")
     data = _json(directory / "tool.json")
     try:
-        source, package = data["source"], data["package"]
-        tool = Tool(
+        package = data["package"]
+        common = dict(
             id=data["id"], name=data["name"], summary=data["summary"], homepage=_https(data["homepage"]),
             license=data["license"], directory=directory,
-            repository=source["repository"], tag=source["tag"], asset=source["asset"],
-            checksums=source.get("checksums", ""), root=source["root"],
             entry=safe_path(package["entry"]), libraries=safe_path(package["libraries"]),
             launch=package["launch"], min_api=int(package["minApi"]),
+            licenses=tuple(License(x["name"], x["spdx"], safe_path(x["file"]), x["source"], _https(x["url"]))
+                           for x in data["licenses"]))
+        if "prebuilt" in data:
+            return _prebuilt(tool_id, common, data["prebuilt"])
+        source = data["source"]
+        tool = Tool(
+            **common,
+            repository=source["repository"], tag=source["tag"], asset=source["asset"],
+            checksums=source.get("checksums", ""), root=source["root"],
             patchelf=data.get("patchelf", ""),
             patches=tuple(Patch(safe_path(p["file"]), p["interpreter"], p["runpath"]) for p in data.get("patches", [])),
             runtime=tuple(data["runtime"]),
-            licenses=tuple(License(x["name"], x["spdx"], safe_path(x["file"]), x["source"], _https(x["url"]))
-                           for x in data["licenses"]),
             known={check_version(v): check_sha256(s, f"{tool_id} {v}") for v, s in data.get("known", {}).items()},
             smoke=tuple(data["smoke"]))
     except KeyError as error:
@@ -166,6 +186,16 @@ def load_tool(tool_id, root=ROOT):
         raise PackagerError(f"tools/{tool_id}/tool.json 的 id / repository / tag 不合法")
     if tool.patches and not tool.patchelf:
         raise PackagerError(f"tools/{tool_id}/tool.json 要改 ELF 就得写明 patchelf 版本")
+    return tool
+
+
+def _prebuilt(tool_id, common, data):
+    tool = Prebuilt(**common, tag=data["tag"], page=_https(data["page"]),
+                    known={release: check_sha256(s, f"{tool_id} {release}") for release, s in data["known"].items()})
+    if tool.id != tool_id or tool.tag.count("{version}") != 1 or tool.page.count("{version}") != 1 \
+            or any(tool.parse_package_tag(f"{tool_id}-{release}") is None for release in tool.known) \
+            or any(not item.source.startswith("repo:") for item in tool.licenses):
+        raise PackagerError(f"tools/{tool_id}/tool.json 的 id / prebuilt / licenses 不合法")
     return tool
 
 

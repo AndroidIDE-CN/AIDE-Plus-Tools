@@ -7,7 +7,7 @@ from unittest import mock
 
 from packager import index, net, plan, runtime, upstream
 from packager.errors import NotFound, PackagerError
-from packager.tool import load_runtime, load_tool, repository, tool_ids
+from packager.tool import Prebuilt, load_runtime, load_tool, repository, tool_ids
 
 from . import fixtures
 from .fixtures import own_release, upstream_item
@@ -201,6 +201,8 @@ class ConfigurationTest(unittest.TestCase):
             tool = load_tool(name)
             with self.subTest(name):
                 self.assertTrue(tool.known, "至少钉住一个版本，CI 才有固定的输入")
+                if isinstance(tool, Prebuilt):
+                    continue
                 self.assertTrue(tool.smoke)
                 for use in tool.runtime:
                     self.assertLessEqual(set(use["files"]), set(packages[use["package"]].files))

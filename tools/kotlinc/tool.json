@@ -1,0 +1,50 @@
+{
+  "id": "kotlinc",
+  "name": "kotlinc",
+  "summary": "Kotlin compiler with KSP and the usual compiler plugins",
+  "homepage": "https://github.com/JetBrains/kotlin",
+  "license": "Apache-2.0",
+  "prebuilt": {
+    "tag": "v{version}",
+    "page": "https://github.com/JetBrains/kotlin/releases/tag/v{version}",
+    "known": {
+      "2.4.20-2": "125b98fc3855dc4df5a7be62c48566a0069e32aedffb8ce87b6c8dbbe408bfe6"
+    }
+  },
+  "package": {
+    "entry": "lib/kotlinc-toolchain.jar",
+    "libraries": "lib",
+    "launch": "",
+    "minApi": 26
+  },
+  "licenses": [
+    {
+      "name": "Kotlin",
+      "spdx": "Apache-2.0",
+      "file": "licenses/Apache-2.0.txt",
+      "source": "repo:licenses/Apache-2.0.txt",
+      "url": "https://github.com/JetBrains/kotlin"
+    },
+    {
+      "name": "Kotlin Symbol Processing",
+      "spdx": "Apache-2.0",
+      "file": "licenses/Apache-2.0.txt",
+      "source": "repo:licenses/Apache-2.0.txt",
+      "url": "https://github.com/google/ksp"
+    },
+    {
+      "name": "Trove4j",
+      "spdx": "LGPL-2.1-or-later",
+      "file": "licenses/LGPL-2.1.txt",
+      "source": "repo:licenses/LGPL-2.1.txt",
+      "url": "https://github.com/JetBrains/intellij-deps-trove4j"
+    },
+    {
+      "name": "Other bundled libraries",
+      "spdx": "Apache-2.0 AND BSD-3-Clause AND BSD-2-Clause AND MIT",
+      "file": "licenses/kotlinc-third-party.txt",
+      "source": "repo:licenses/kotlinc-third-party.txt",
+      "url": "https://github.com/JetBrains/kotlin/tree/master/license"
+    }
+  ]
+}

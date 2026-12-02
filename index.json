@@ -153,6 +153,74 @@
           "publishedAt": "2026-12-01T11:29:05Z"
         }
       ]
+    },
+    {
+      "id": "kotlinc",
+      "name": "kotlinc",
+      "summary": "Kotlin compiler with KSP and the usual compiler plugins",
+      "homepage": "https://github.com/JetBrains/kotlin",
+      "license": "Apache-2.0",
+      "releases": [
+        {
+          "id": "kotlinc",
+          "version": "2.4.20",
+          "revision": 2,
+          "channel": "stable",
+          "abi": "arm64-v8a",
+          "minApi": 26,
+          "entry": "lib/kotlinc-toolchain.jar",
+          "libraries": "lib",
+          "launch": "",
+          "requiresGlibc": "",
+          "upstream": {
+            "version": "2.4.20",
+            "tag": "v2.4.20",
+            "commit": "",
+            "page": "https://github.com/JetBrains/kotlin/releases/tag/v2.4.20",
+            "url": "https://github.com/JetBrains/kotlin/releases/tag/v2.4.20",
+            "sha256": "125b98fc3855dc4df5a7be62c48566a0069e32aedffb8ce87b6c8dbbe408bfe6",
+            "size": 0
+          },
+          "runtime": [],
+          "license": "Apache-2.0",
+          "licenses": [
+            {
+              "name": "Kotlin",
+              "spdx": "Apache-2.0",
+              "file": "licenses/Apache-2.0.txt",
+              "url": "https://github.com/JetBrains/kotlin"
+            },
+            {
+              "name": "Kotlin Symbol Processing",
+              "spdx": "Apache-2.0",
+              "file": "licenses/Apache-2.0.txt",
+              "url": "https://github.com/google/ksp"
+            },
+            {
+              "name": "Trove4j",
+              "spdx": "LGPL-2.1-or-later",
+              "file": "licenses/LGPL-2.1.txt",
+              "url": "https://github.com/JetBrains/intellij-deps-trove4j"
+            },
+            {
+              "name": "Other bundled libraries",
+              "spdx": "Apache-2.0 AND BSD-3-Clause AND BSD-2-Clause AND MIT",
+              "file": "licenses/kotlinc-third-party.txt",
+              "url": "https://github.com/JetBrains/kotlin/tree/master/license"
+            }
+          ],
+          "payload": {
+            "files": 15,
+            "bytes": 28357451
+          },
+          "tag": "kotlinc-2.4.20-2",
+          "sha256": "96e5ad2784e19bf2faa728a9a50cc5779732bde79bab769917a48884070eca91",
+          "size": 27884674,
+          "expandedSize": 28358998,
+          "url": "https://github.com/AndroidIDE-CN/AIDE-Plus-Tools/releases/download/kotlinc-2.4.20-2/kotlinc-2.4.20-2-android-arm64.zip",
+          "publishedAt": "2026-12-02T18:18:16Z"
+        }
+      ]
     }
   ]
 }

@@ -19,7 +19,7 @@ happen with the official build.
 
 ## What is in a package
 
-`<tool>-<version>-<revision>-android-arm64.zip`, with a single root directory `<tool>/`:
+`<tool>-<upstream-official-version>-android-arm64.zip`, with a single root directory `<tool>/`:
 
 - every file of the official release, byte for byte, except the ELF files listed in `patches` of `tool.json`;
 - the GNU/Linux runtime libraries the program needs (glibc, and for some tools libstdc++/libgcc), taken from the
@@ -27,7 +27,7 @@ happen with the official build.
 - licenses, `NOTICE-ANDROID.txt` (origin of every part, where to get the sources) and `aide-component.json`
   (machine-readable description).
 
-`<revision>` counts repackagings of the same upstream version, e.g. with a newer glibc.
+New release tags, asset names and app display use the upstream official version. The positive `revision` field in the descriptor stays for compatibility with released AIDE+ clients: old `-N` releases remain in the index, and the official release has a larger compatibility value. Rebuilding an official tag reuses that value and replaces assets with the same names; it does not create another revision tag.
 
 Requirements on the device: arm64, Android 8.0 or later, and a way to execute a glibc loader (AIDE+ uses PRoot; a plain
 Android app may not execute files from its data directory).
@@ -41,7 +41,7 @@ Android app may not execute files from its data directory).
   must be identical, otherwise the build fails (`packager/elf.py`).
 - Every package is built twice and must come out identical; a separate job checks it again against the official release and
   runs it on a real arm64 machine (for clice: `--version` and an LSP session with diagnostics and completion).
-- Publishing uses a draft that becomes public once all files are uploaded. Published releases are never overwritten.
+- A new tag uses a draft until all files are uploaded. Rebuilding an existing official tag keeps the Release and download URLs and replaces only the same-name assets. Historical `-N` releases are not deleted.
 - Third-party actions are pinned to commits; only the two jobs that publish have write access; no secrets are needed.
 
 ## index.json
@@ -60,8 +60,8 @@ Linux with Python 3.10+ and patchelf 0.18.0 (Ubuntu 24.04 has both):
 ```sh
 python3 -m unittest                                   # tests, no network
 python3 -m packager build --tool clice                # newest stable release; --version / --revision to choose
-python3 -m packager verify out/clice-1.0.0-1-android-arm64.zip
-python3 -m packager smoke  out/clice-1.0.0-1-android-arm64.zip   # on arm64, or with qemu-user binfmt
+python3 -m packager verify out/clice-1.0.0-android-arm64.zip
+python3 -m packager smoke  out/clice-1.0.0-android-arm64.zip   # on arm64, or with qemu-user binfmt
 ```
 
 Under `qemu-user` the clice LSP smoke test cannot open its database (large sparse mappings are refused); use an arm64 machine.
@@ -69,7 +69,8 @@ Under `qemu-user` the clice LSP smoke test cannot open its database (large spars
 ## Releasing
 
 `release.yml` looks for new stable upstream releases every day. Run it by hand (*Actions → release → Run workflow*) to
-choose a version, to publish a preview, or to package a version again (`force`, raises the revision). Previews are never
+choose a version, publish a preview, or rebuild an existing version (`force`, reuses its official tag and asset names).
+Selecting `kotlinc` or manual `all` also repackages kotlinc from its existing legacy package. Previews are never
 published automatically.
 
 Repository settings: *Actions → General → Workflow permissions* can stay read-only, the workflows request what they need.

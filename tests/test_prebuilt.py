@@ -14,7 +14,7 @@ from packager import index, prebuilt
 from packager.errors import PackagerError
 from packager.tool import License, Prebuilt, load_tool, repository
 
-from .fixtures import sha256
+from .fixtures import own_release, sha256
 
 FILES = {"lib/compiler.jar": b"dex" * 100, "lib/kotlin-stdlib-1.2.0.jar": b"stdlib", "plugins/compose.jar": b"plugin"}
 
@@ -62,7 +62,7 @@ class PrebuiltTest(unittest.TestCase):
 
     def test_contents_and_description(self):
         archive, metadata = self.build()
-        self.assertEqual("demo-1.2.0-3-android-arm64.zip", archive.name)
+        self.assertEqual("demo-1.2.0-android-arm64.zip", archive.name)
         published = json.loads(metadata.read_text("utf-8"))
         with zipfile.ZipFile(archive) as package:
             names = package.namelist()
@@ -74,12 +74,22 @@ class PrebuiltTest(unittest.TestCase):
                                                                 "demo/NOTICE-ANDROID.txt", "demo/licenses/LGPL-2.1.txt"]), names)
         self.assertEqual(("1.2.0", 3, "arm64-v8a", "lib/compiler.jar"),
                          (inside["version"], inside["revision"], inside["abi"], inside["entry"]))
+        self.assertEqual("demo-1.2.0", inside["tag"])
         self.assertEqual(len(names) - 1, inside["payload"]["files"])
         self.assertEqual(inside, {k: v for k, v in published.items()
-                                  if k not in ("tag", "asset", "sha256", "size", "expandedSize")})
+                                  if k not in ("asset", "sha256", "size", "expandedSize")})
         self.assertEqual(archive.stat().st_size, published["size"])
-        self.assertIn("compose、allopen", (self.directory / "out/demo-1.2.0-3.md").read_text("utf-8"))
+        self.assertIn("compose、allopen", (self.directory / "out/demo-1.2.0.md").read_text("utf-8"))
+        self.assertNotIn("修订", (self.directory / "out/demo-1.2.0.md").read_text("utf-8"))
         prebuilt.verify(tool(), archive, metadata)
+
+    def test_a_published_legacy_package_can_be_repacked_at_its_official_tag(self):
+        old_package, _ = prebuilt.build(tool(), self.archive(), self.directory / "legacy", revision=2)
+        rebuilt, metadata = prebuilt.build(tool(), old_package, self.directory / "official", revision=3)
+        self.assertEqual("demo-1.2.0-android-arm64.zip", rebuilt.name)
+        published = json.loads(metadata.read_text("utf-8"))
+        self.assertEqual(("demo-1.2.0", 3), (published["tag"], published["revision"]))
+        prebuilt.verify(tool(), rebuilt, metadata)
 
     def test_the_bytes_do_not_depend_on_how_the_archive_is_compressed(self):
         first = self.build()[0].read_bytes()
@@ -122,22 +132,39 @@ class PrebuiltTest(unittest.TestCase):
 
     def test_the_index_lists_it_like_any_other_tool(self):
         archive, metadata = self.build()
-        base = f"https://github.com/{repository()}/releases/download/demo-1.2.0-3/"
-        release = {"tag_name": "demo-1.2.0-3", "draft": False, "prerelease": False, "published_at": "2026-12-02T00:00:00Z",
+        base = f"https://github.com/{repository()}/releases/download/demo-1.2.0/"
+        release = {"tag_name": "demo-1.2.0", "draft": False, "prerelease": False, "published_at": "2026-12-02T00:00:00Z",
                    "assets": [{"name": archive.name, "size": archive.stat().st_size, "digest": None,
                                "browser_download_url": base + archive.name},
-                              {"name": metadata.name, "size": 1, "browser_download_url": base + metadata.name}]}
+                              {"name": "demo-1.2.0.json", "size": 1, "browser_download_url": base + "demo-1.2.0.json"}]}
         content = json.loads(index.build([tool()], [release], lambda url: metadata.read_bytes()))
         entry = content["components"][0]["releases"][0]
-        self.assertEqual(("1.2.0", 3, base + archive.name), (entry["version"], entry["revision"], entry["url"]))
+        self.assertEqual(("1.2.0", 3, "demo-1.2.0", base + archive.name),
+                         (entry["version"], entry["revision"], entry["tag"], entry["url"]))
 
     def test_the_automatic_jobs_leave_it_alone(self):
         self.assertIsInstance(load_tool("kotlinc"), Prebuilt)
         self.assertNotIn("kotlinc", [t.id for t in cli._tools("all")])
-        for command in (["plan", "--tool", "kotlinc"], ["build", "--tool", "kotlinc"], ["prebuilt", "clice", "--archive", "x"]):
+        for command in (["build", "--tool", "kotlinc"], ["prebuilt", "clice", "--archive", "x"]):
             with self.subTest(command), mock.patch("packager.net.get", lambda *a, **k: self.fail("不该联网")), \
                     contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(1, cli.main(command))
+
+    def test_kotlinc_can_be_planned_from_its_existing_legacy_package(self):
+        old = own_release("kotlinc-2.4.20-2")
+        with mock.patch("packager.net.api_pages", lambda _: [old]):
+            with contextlib.redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(0, cli.main(["plan", "--tool", "kotlinc", "--force"]))
+        planned, = json.loads(output.getvalue())
+        self.assertEqual({"tool": "kotlinc", "version": "2.4.20", "revision": 3, "channel": "stable",
+                          "tag": "kotlinc-2.4.20", "sourceTag": "kotlinc-2.4.20-2"}, planned)
+
+    def test_rebuild_reuses_the_official_package_and_compatibility_value(self):
+        releases = [own_release("kotlinc-2.4.20-2"), own_release("kotlinc-2.4.20")]
+        with mock.patch("packager.net.api_pages", return_value=releases), contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(0, cli.main(["plan", "--tool", "kotlinc", "--force"]))
+        entry, = json.loads(output.getvalue())
+        self.assertEqual(("kotlinc-2.4.20", 3), (entry["sourceTag"], entry["revision"]))
 
 
 if __name__ == "__main__":

@@ -15,8 +15,13 @@ _COPIED = ("id", "version", "revision", "channel", "abi", "minApi", "entry", "li
 def entry(tool, release, metadata):
     """一个 Release + 它的描述 → 索引里的一条；核对两边对得上"""
     tag = release["tag_name"]
-    version, revision = tool.parse_package_tag(tag)
-    if (metadata["id"], metadata["version"], metadata["revision"], metadata["tag"]) != (tool.id, version, revision, tag):
+    version, tag_revision = tool.parse_package_tag(tag)
+    revision = metadata.get("revision")
+    valid_revision = type(revision) is int and 1 <= revision <= 999999
+    legacy_revision_matches = valid_revision and tag_revision > 0 and revision == tag_revision
+    official_revision_is_compatible = valid_revision and tag_revision == 0
+    if ((metadata["id"], metadata["version"], metadata["tag"]) != (tool.id, version, tag)
+            or not (legacy_revision_matches or official_revision_is_compatible)):
         raise PackagerError(f"{tag} 的描述与 tag 不符")
     if metadata["channel"] not in CHANNELS or bool(release.get("prerelease")) != (metadata["channel"] == "preview"):
         raise PackagerError(f"{tag} 的通道与 Release 不符")
@@ -50,6 +55,11 @@ def build(tools, releases, fetch):
         if not entries:
             continue
         entries.sort(key=lambda e: (version_key(e["version"]), e["revision"]), reverse=True)
+        # 旧客户端以 (version, revision) 去重并排序，官方包必须能作为更新被选中。
+        legacy = {e["version"]: e["revision"] for e in reversed(entries) if e["tag"] != tool.package_tag(e["version"])}
+        for item in entries:
+            if item["tag"] == tool.package_tag(item["version"]) and item["revision"] <= legacy.get(item["version"], 0):
+                raise PackagerError(f"{item['tag']} 的兼容 revision 必须高于所有历史包")
         components.append({"id": tool.id, "name": tool.name, "summary": tool.summary, "homepage": tool.homepage,
                            "license": tool.license, "releases": entries})
     return to_json({"schema": SCHEMA, "components": components})

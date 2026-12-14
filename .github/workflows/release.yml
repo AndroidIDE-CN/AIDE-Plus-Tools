@@ -1,5 +1,5 @@
 # 每天看一次上游；有新的稳定版就打包、验证、发布，再更新 index.json。
-# 手动触发可以指定工具 / 版本 / 通道（预发布只能这样发），或强制重打（修订号加一）。
+# 手动触发可以指定工具 / 版本 / 通道（预发布只能这样发），或用相同官方 tag 重打。
 name: release
 
 on:
@@ -10,7 +10,7 @@ on:
       tool:
         description: 工具
         type: choice
-        options: [all, clice, codegraph]
+        options: [all, clice, codegraph, kotlinc]
         default: all
       version:
         description: 上游版本号（空 = 该通道最新；要选定一个工具）
@@ -33,7 +33,7 @@ defaults:
   run:
     shell: bash
 
-# 同时只发一批：修订号按已发布的 Release 算，两批一起算会得到同一个号
+# 同时只发一批：兼容旧客户端的 revision 按已有 Release 算，两批一起算会得到同一个号
 concurrency:
   group: release
   cancel-in-progress: false
@@ -58,7 +58,8 @@ jobs:
           VERSION: ${{ inputs.version }}
           CHANNEL: ${{ inputs.channel || 'stable' }}
           FORCE: ${{ inputs.force && '--force' || '' }}
-        run: python3 -m packager plan --tool "$TOOL" --version "$VERSION" --channel "$CHANNEL" $FORCE | tee -a "$GITHUB_STEP_SUMMARY"
+          INCLUDE_PREBUILT: ${{ github.event_name == 'workflow_dispatch' && inputs.tool == 'all' && '--include-prebuilt' || '' }}
+        run: python3 -m packager plan --tool "$TOOL" --version "$VERSION" --channel "$CHANNEL" $FORCE $INCLUDE_PREBUILT | tee -a "$GITHUB_STEP_SUMMARY"
       # 只提示，不自动升级：换运行库要人看过、冒烟过再改清单
       - name: Check for newer runtime libraries
         continue-on-error: true
@@ -78,6 +79,7 @@ jobs:
       tool: ${{ matrix.tool }}
       version: ${{ matrix.version }}
       revision: ${{ matrix.revision }}
+      sourceTag: ${{ matrix.sourceTag || '' }}
 
   # 一个工具没通过验证不妨碍别的：没通过的没有 verified-* 产物，下载这一步就会失败
   publish:

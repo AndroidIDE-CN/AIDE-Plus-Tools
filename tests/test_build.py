@@ -32,7 +32,7 @@ class BuildCase(unittest.TestCase):
 class PackageTest(BuildCase):
     def test_contents_and_description(self):
         archive, metadata = self.build()
-        self.assertEqual("demo-1.2.0-1-android-arm64.zip", archive.name)
+        self.assertEqual("demo-1.2.0-android-arm64.zip", archive.name)
         entries = archives.read_zip(archive, "demo")
         self.assertEqual({"program", "share/data.txt", "LICENSE", "lib/ld-linux-aarch64.so.1", "lib/libc.so.6",
                           "lib/libstdc++.so.6", "licenses/LGPL-2.1.txt", NOTICE, DESCRIPTOR}, set(entries))
@@ -43,15 +43,15 @@ class PackageTest(BuildCase):
         described = json.loads(entries[DESCRIPTOR].data)
         published = json.loads(metadata.read_text("utf-8"))
         self.assertEqual(described, {k: v for k, v in published.items() if k in described})
-        self.assertEqual(("demo", "1.2.0", 1, "stable", "arm64-v8a", 26, "program", "lib", "2.34"), tuple(
-            described[k] for k in ("id", "version", "revision", "channel", "abi", "minApi", "entry", "libraries", "requiresGlibc")))
+        self.assertEqual(("demo", "1.2.0", 1, "demo-1.2.0", "stable", "arm64-v8a", 26, "program", "lib", "2.34"), tuple(
+            described[k] for k in ("id", "version", "revision", "tag", "channel", "abi", "minApi", "entry", "libraries", "requiresGlibc")))
         self.assertEqual(fixtures.COMMIT, described["upstream"]["commit"])
         payload = [e for p, e in entries.items() if p != DESCRIPTOR]
         self.assertEqual({"files": len(payload), "bytes": sum(len(e.data) for e in payload)}, described["payload"])
         self.assertEqual(fixtures.sha256(archive.read_bytes()), published["sha256"])
         self.assertEqual(archive.stat().st_size, published["size"])
         self.assertEqual(sum(len(e.data) for e in entries.values()), published["expandedSize"])
-        self.assertEqual(f"{published['sha256']}  {archive.name}\n", (self.out / "demo-1.2.0-1.sha256").read_text("utf-8"))
+        self.assertEqual(f"{published['sha256']}  {archive.name}\n", (self.out / "demo-1.2.0.sha256").read_text("utf-8"))
 
         notice = entries[NOTICE].data.decode("utf-8")
         for text in (fixtures.COMMIT, "https://example.org/source.tar.xz", "glibc 2.44", "LGPL-2.1-or-later",
@@ -65,7 +65,7 @@ class PackageTest(BuildCase):
 
     def test_preview_channel_is_recorded(self):
         metadata = self.build(source=fixtures.source(version="1.3.2026113007", channel="preview"), revision=2)[1]
-        self.assertEqual(("preview", "demo-1.3.2026113007-2"), tuple(json.loads(metadata.read_text("utf-8"))[k] for k in ("channel", "tag")))
+        self.assertEqual(("preview", "demo-1.3.2026113007"), tuple(json.loads(metadata.read_text("utf-8"))[k] for k in ("channel", "tag")))
 
     def refuses(self, text, **changes):
         source = changes.pop("source", None)

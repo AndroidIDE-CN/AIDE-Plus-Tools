@@ -28,9 +28,9 @@ def verify(tool, source, archive, metadata):
     entries = archives.read_zip(archive, tool.id)
     expect("expandedSize", published["expandedSize"], sum(len(e.data) for e in entries.values()))
     inside = json.loads(entries[DESCRIPTOR].data)
-    extra = {"tag", "asset", "sha256", "size", "expandedSize"}
+    extra = {"asset", "sha256", "size", "expandedSize"}
     expect("包内描述", inside, {k: v for k, v in published.items() if k not in extra})
-    expect("tag", published["tag"], tool.package_tag(source.version, published["revision"]))
+    expect("tag", published["tag"], tool.package_tag(source.version))
 
     payload = [e for e in entries.values() if e.path != DESCRIPTOR]
     runtime = load_runtime()

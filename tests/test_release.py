@@ -93,12 +93,13 @@ class PlanTest(unittest.TestCase):
     def test_packages_the_newest_stable_release_once(self):
         self.assertEqual(("1.2.0", 1, "stable"), self.plan())
         self.assertEqual(("1.2.0", 1, "stable"), self.plan([own_release("demo-1.1.0-3"), own_release("other-1.2.0-1")]))
-        self.assertIsNone(self.plan([own_release("demo-1.2.0-1")]))
+        self.assertEqual(("1.2.0", 2, "stable"), self.plan([own_release("demo-1.2.0-1")]))
+        self.assertIsNone(self.plan([own_release("demo-1.2.0")]))
 
     def test_an_unfinished_draft_does_not_count_as_published(self):
         self.assertEqual(("1.2.0", 1, "stable"), self.plan([own_release("demo-1.2.0-1", draft=True)]))
 
-    def test_force_raises_the_revision(self):
+    def test_first_official_release_sorts_after_all_historical_revisions(self):
         own = [own_release("demo-1.2.0-1"), own_release("demo-1.2.0-12"), own_release("demo-1.2.0-2")]
         self.assertEqual(("1.2.0", 13, "stable"), self.plan(own, force=True))
 
@@ -121,9 +122,15 @@ class PlanTest(unittest.TestCase):
 
     def test_matrix(self):
         with mock.patch("packager.upstream.releases", lambda tool, version: self.upstream):
-            self.assertEqual([{"tool": "demo", "version": "1.2.0", "revision": 1, "channel": "stable", "tag": "demo-1.2.0-1"}],
+            self.assertEqual([{"tool": "demo", "version": "1.2.0", "revision": 1, "channel": "stable", "tag": "demo-1.2.0"}],
                              plan.matrix([self.tool], [], "stable", "", False))
-            self.assertEqual([], plan.matrix([self.tool], [own_release("demo-1.2.0-1")], "stable", "", False))
+            self.assertEqual([{"tool": "demo", "version": "1.2.0", "revision": 2, "channel": "stable", "tag": "demo-1.2.0"}],
+                             plan.matrix([self.tool], [own_release("demo-1.2.0-1")], "stable", "", False))
+            self.assertEqual([], plan.matrix([self.tool], [own_release("demo-1.2.0")], "stable", "", False))
+
+    def test_rebuilding_an_official_tag_keeps_its_legacy_compatibility_revision(self):
+        own = [own_release("demo-1.2.0-1"), own_release("demo-1.2.0")]
+        self.assertEqual(("1.2.0", 2, "stable"), self.plan(own, force=True))
 
 
 class IndexTest(unittest.TestCase):
@@ -131,8 +138,8 @@ class IndexTest(unittest.TestCase):
         self.tool = fixtures.tool()
         self.metadata = {}
 
-    def release(self, version, revision=1, prerelease=False, changes=()):
-        tag = f"demo-{version}-{revision}"
+    def release(self, version, revision=1, prerelease=False, changes=(), official=False):
+        tag = f"demo-{version}" if official else f"demo-{version}-{revision}"
         base = f"https://github.com/{repository()}/releases/download/{tag}/"
         asset = f"{tag}-android-arm64.zip"
         described = {
@@ -171,6 +178,18 @@ class IndexTest(unittest.TestCase):
     def test_the_result_does_not_depend_on_the_order(self):
         releases = [self.release("1.2.0"), self.release("1.10.0"), self.release("1.2.0", 2)]
         self.assertEqual(self.build(releases), self.build(releases[::-1]))
+
+    def test_official_tag_keeps_a_positive_revision_for_old_clients(self):
+        content = json.loads(self.build([self.release("1.2.0", 1), self.release("1.2.0", 2),
+                                         self.release("1.2.0", 3, official=True)]))
+        entries = content["components"][0]["releases"]
+        self.assertEqual([("demo-1.2.0", 3), ("demo-1.2.0-2", 2), ("demo-1.2.0-1", 1)],
+                         [(entry["tag"], entry["revision"]) for entry in entries])
+
+    def test_official_release_must_sort_after_legacy_for_old_readers(self):
+        for revision in (0, 1, 2, 1000000):
+            with self.subTest(revision), self.assertRaises(PackagerError):
+                self.build([self.release("1.2.0", 2), self.release("1.2.0", revision, official=True)])
 
     def test_tools_without_releases_are_left_out(self):
         self.assertEqual({"schema": 1, "components": []}, json.loads(self.build([])))
@@ -219,8 +238,10 @@ class ConfigurationTest(unittest.TestCase):
         self.assertEqual("1.1.2026113007", clice.version_of("v1.1.2026113007"))
         for tag in ("1.0.0", "v1.0.0-rc.1", "nightly", "v", "v1"):
             self.assertIsNone(clice.version_of(tag))
+        self.assertEqual("clice-1.0.0", clice.package_tag("1.0.0"))
+        self.assertEqual(("1.0.0", 0), clice.parse_package_tag(clice.package_tag("1.0.0")))
         self.assertEqual(("1.0.0", 1), clice.parse_package_tag(clice.package_tag("1.0.0", 1)))
-        for tag in ("clice-1.0.0", "clice-1.0.0-0", "clice-1.0.0-1x", "codegraph-1.6.7-1", "runtime-glibc-2.44", "clice-1.0.0-01"):
+        for tag in ("clice-1.0.0-0", "clice-1.0.0-1x", "codegraph-1.6.7-1", "runtime-glibc-2.44", "clice-1.0.0-01"):
             self.assertIsNone(clice.parse_package_tag(tag))
 
     def test_bad_tool_names_are_refused(self):

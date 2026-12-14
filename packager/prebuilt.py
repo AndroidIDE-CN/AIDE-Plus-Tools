@@ -38,6 +38,24 @@ def read_archive(archive):
     return entries
 
 
+def source_files(archive, tool):
+    """读原始工具链归档，或从历史 kotlinc Release 包中还原它。"""
+    files = read_archive(archive)
+    if MANIFEST in files:
+        return files
+
+    packaged = archives.read_zip(archive, tool.id)
+    manifest_entry = packaged.get(MANIFEST)
+    if manifest_entry is None:
+        raise PackagerError(f"归档里没有 {MANIFEST}")
+    manifest = properties(manifest_entry.data)
+    listed = {key[len("sha256."):] for key in manifest if key.startswith("sha256.")}
+    expected = listed | {MANIFEST}
+    if not listed or not expected.issubset(packaged):
+        raise PackagerError(f"历史 Release 包里的文件与 {MANIFEST} 不符")
+    return {path: packaged[path] for path in sorted(expected)}
+
+
 def properties(data):
     """构建任务写的 properties：一行一个键值，没有转义与续行"""
     lines = [line for line in data.decode("utf-8").splitlines() if line.strip() and not line.startswith("#")]
@@ -109,6 +127,7 @@ def descriptor(tool, version, revision, entries, manifest_sha256):
         "summary": tool.summary,
         "version": version,
         "revision": revision,
+        "tag": tool.package_tag(version),
         "channel": "stable",
         "abi": ABI,
         "minApi": tool.min_api,
@@ -126,10 +145,13 @@ def descriptor(tool, version, revision, entries, manifest_sha256):
     }
 
 
-def build(tool, archive, out):
+def build(tool, archive, out, revision=None):
     """打一个包；返回 (zip 路径, 描述 JSON 路径)"""
-    files = read_archive(archive)
-    version, revision, manifest = check(tool, files)
+    files = source_files(archive, tool)
+    version, build_revision, manifest = check(tool, files)
+    revision = build_revision if revision is None else revision
+    if revision < 1:
+        raise PackagerError("修订号从 1 开始")
     entries = list(files.values()) + additions(tool, version, manifest)
     described = descriptor(tool, version, revision, entries, files[MANIFEST].sha256)
     return write(tool, described, entries, out, lambda published: release_notes(tool, published, manifest))
@@ -137,7 +159,7 @@ def build(tool, archive, out):
 
 def release_notes(tool, published, manifest):
     return "\n".join([
-        f"{tool.name} {published['version']}，在 Android 上运行的构建（修订 {published['revision']}）。",
+        f"{tool.name} {published['version']}，在 Android 上运行的构建。",
         "",
         f"- 编译器构建 `{manifest.get('compilerBuild', '')}`，KSP `{manifest.get('kspVersion', '')}`，"
         f"编译器插件：{manifest.get('plugins', '').replace(',', '、')}",
@@ -157,14 +179,17 @@ def verify(tool, archive, metadata):
     entries = archives.read_zip(archive, tool.id)
     inside = entries.pop(DESCRIPTOR, None)
     added = {item.file for item in tool.licenses} | {NOTICE}
-    version, revision, manifest = check(tool, {path: e for path, e in entries.items() if path not in added})
+    version, _, manifest = check(tool, {path: e for path, e in entries.items() if path not in added})
+    revision = published.get("revision")
+    if not isinstance(revision, int) or isinstance(revision, bool) or revision < 1:
+        raise PackagerError("描述里的兼容修订号不合法")
     for entry in additions(tool, version, manifest):
         if entries.get(entry.path) != entry:
             raise PackagerError(f"{entry.path} 不是仓库里的那份")
     described = descriptor(tool, version, revision, list(entries.values()), entries[MANIFEST].sha256)
     if inside is None or inside.data != to_json(described).encode("utf-8"):
         raise PackagerError("包内描述不符")
-    tag = tool.package_tag(version, revision)
+    tag = tool.package_tag(version)
     expected = {**described, "tag": tag, "asset": f"{tag}-android-arm64.zip", "sha256": hashlib.sha256(data).hexdigest(),
                 "size": len(data), "expandedSize": sum(len(e.data) for e in entries.values()) + len(inside.data)}
     if published != expected or archive.name != expected["asset"]:

@@ -16,14 +16,14 @@ kotlinc 例外：官方没有能在 Android 上跑的构建，包里是 AIDE+ �
 
 ## 包里有什么
 
-`<工具>-<版本>-<修订>-android-arm64.zip`，只有一个根目录 `<工具>/`：
+`<工具>-<上游官方版本>-android-arm64.zip`，只有一个根目录 `<工具>/`：
 
 - 官方发布里的全部文件，除 `tool.json` 的 `patches` 列出的 ELF 以外逐字节相同；
 - 程序需要的 GNU/Linux 运行库（glibc，有的还有 libstdc++ / libgcc），取自
   [Termux 的 glibc 软件包](https://github.com/termux-pacman/glibc-packages)，固定版本与 SHA-256；
 - 许可证、`NOTICE-ANDROID.txt`（每一部分的来源、源码在哪取）与 `aide-component.json`（给程序读的描述）。
 
-`<修订>` 是同一上游版本重打的次数，比如换了新的 glibc。
+新 Release 的 tag、附件名与应用显示均使用上游官方版本。描述里的正数 `revision` 是为旧版 AIDE+ 保留的兼容字段：旧的 `-N` Release 继续留在索引里，官方版本使用比它们更大的兼容值。对相同官方 tag 重打时沿用该兼容值并替换同名附件，不创建新的修订号 Release。
 
 设备要求：arm64、Android 8.0 及以上，并且有办法执行 glibc 的加载器（AIDE+ 用 PRoot；普通 Android 应用不能执行自己数据目录里的文件）。
 
@@ -53,8 +53,8 @@ Linux，Python 3.10 以上，patchelf 0.18.0（Ubuntu 24.04 自带的就是）�
 ```sh
 python3 -m unittest                                   # 单元测试，不联网
 python3 -m packager build --tool clice                # 最新稳定版；--version / --revision 指定
-python3 -m packager verify out/clice-1.0.0-1-android-arm64.zip
-python3 -m packager smoke  out/clice-1.0.0-1-android-arm64.zip   # 在 arm64 上，或装了 qemu-user binfmt 的机器
+python3 -m packager verify out/clice-1.0.0-android-arm64.zip
+python3 -m packager smoke  out/clice-1.0.0-android-arm64.zip   # 在 arm64 上，或装了 qemu-user binfmt 的机器
 ```
 
 `qemu-user` 下 clice 的 LSP 冒烟会因为打不开数据库而失败（它不允许那么大的稀疏映射），要在 arm64 机器上跑。
@@ -62,7 +62,7 @@ python3 -m packager smoke  out/clice-1.0.0-1-android-arm64.zip   # 在 arm64 上
 ## 发布
 
 `release.yml` 每天看上游有没有新的稳定版。手动运行（*Actions → release → Run workflow*）可以指定版本、发预发布版，
-或重打已发布的版本（`force`，修订号加一）。预发布版不会自动发布。
+或重打已发布的版本（`force`，复用同一官方 tag 与附件名）。手动选择 `kotlinc` 或 `all` 时也会从已发布的旧 kotlinc 包重封装。预发布版不会自动发布。
 
 仓库设置里 *Actions → General → Workflow permissions* 保持只读即可，工作流自己申请需要的权限。
 仓库 60 天没有活动时 GitHub 会停掉定时任务，重新启用这个工作流就行。

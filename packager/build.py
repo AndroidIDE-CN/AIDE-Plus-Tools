@@ -201,6 +201,7 @@ def descriptor(tool, source, revision, entries, used):
         "summary": tool.summary,
         "version": source.version,
         "revision": revision,
+        "tag": tool.package_tag(source.version),
         "channel": source.channel,
         "abi": ABI,
         "minApi": tool.min_api,
@@ -238,7 +239,7 @@ def build(tool, source, revision, out, cache):
 def write(tool, described, entries, out, notes):
     """包、描述、校验文件与 Release 说明（notes(描述) 给出内容）写到 out；返回 (zip 路径, 描述 JSON 路径)"""
     entries = entries + [Entry(DESCRIPTOR, to_json(described).encode("utf-8"))]
-    tag = tool.package_tag(described["version"], described["revision"])
+    tag = tool.package_tag(described["version"])
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     archive = out / f"{tag}-android-arm64.zip"
@@ -261,7 +262,7 @@ def write(tool, described, entries, out, notes):
 
 def release_notes(tool, source, published, used, notes):
     lines = [
-        f"{tool.name} {source.version}，Android arm64 包（修订 {published['revision']}）。",
+        f"{tool.name} {source.version}，Android arm64 包。",
         "",
         f"- 上游：[{source.tag}]({source.page})，提交 `{source.commit[:12]}`",
         f"- 官方包：`{source.url.rsplit('/', 1)[1]}`，SHA-256 `{source.sha256}`",

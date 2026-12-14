@@ -3,7 +3,7 @@
 import re
 import unittest
 
-from packager.tool import ROOT, Prebuilt, load_tool, tool_ids
+from packager.tool import ROOT, load_tool, tool_ids
 
 WORKFLOWS = sorted((ROOT / ".github" / "workflows").glob("*.yml"))
 SCRIPTS = sorted((ROOT / ".github" / "scripts").glob("*.sh"))
@@ -82,7 +82,23 @@ class WorkflowTest(unittest.TestCase):
 
     def test_the_manual_choices_list_every_tool(self):
         options = re.search(r"options: \[all, ([^\]]+)\]", text("release.yml")).group(1)
-        self.assertEqual([i for i in tool_ids() if not isinstance(load_tool(i), Prebuilt)], sorted(options.split(", ")))
+        self.assertEqual(tool_ids(), sorted(options.split(", ")))
+
+    def test_scheduled_all_skips_prebuilt_but_manual_all_includes_it(self):
+        release = text("release.yml")
+        self.assertIn("INCLUDE_PREBUILT:", release)
+        self.assertIn("inputs.tool == 'all' && '--include-prebuilt'", release)
+        self.assertIn("sourceTag: ${{ matrix.sourceTag || '' }}", release)
+        package = text("package.yml")
+        self.assertIn("packager prebuilt kotlinc", package)
+        self.assertIn("inputs.tool != 'kotlinc'", package)
+        self.assertIn("sourceTag:", package)
+
+    def test_publishing_never_deletes_a_release_and_can_replace_same_name_assets(self):
+        script = (ROOT / ".github" / "scripts" / "publish.sh").read_text("utf-8")
+        self.assertIn("gh release upload", script)
+        self.assertIn("--clobber", script)
+        self.assertNotIn("gh api --method DELETE", script)
 
     def test_scripts_stop_at_the_first_error(self):
         for path in SCRIPTS:

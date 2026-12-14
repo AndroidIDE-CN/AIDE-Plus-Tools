@@ -80,13 +80,18 @@ class Package:
     min_api: int
     licenses: tuple
 
-    def package_tag(self, version, revision):
-        return f"{self.id}-{version}-{revision}"
+    def package_tag(self, version, revision=None):
+        """新 Release 用官方版本 tag；传入正数只用于构造历史 tag。"""
+        return f"{self.id}-{version}" if revision in (None, 0) else f"{self.id}-{version}-{revision}"
 
     def parse_package_tag(self, tag):
-        """自己的 Release tag → (版本, 修订号)；不是这个工具的返回 None"""
-        match = re.fullmatch(re.escape(self.id) + r"-(" + _VERSION.pattern + r")-([1-9]\d{0,5})", tag)
-        return (match.group(1), int(match.group(2))) if match else None
+        """Release tag → (版本, tag 修订号)；官方 tag 的修订号为 0。"""
+        prefix = re.escape(self.id) + r"-(" + _VERSION.pattern + r")"
+        official = re.fullmatch(prefix, tag)
+        if official:
+            return official.group(1), 0
+        legacy = re.fullmatch(prefix + r"-([1-9]\d{0,5})", tag)
+        return (legacy.group(1), int(legacy.group(2))) if legacy else None
 
 
 @dataclass(frozen=True)

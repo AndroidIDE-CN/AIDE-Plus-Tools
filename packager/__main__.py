@@ -25,7 +25,8 @@ def _parser():
     planned.add_argument("--tool", default="all", help="工具标识或 all")
     planned.add_argument("--version", default="", help="上游版本号；空 = 该通道最新")
     planned.add_argument("--channel", default="stable", choices=CHANNELS)
-    planned.add_argument("--force", action="store_true", help="已有 Release 也重打（修订号加一）")
+    planned.add_argument("--force", action="store_true", help="已有 Release 也重打同一个官方 tag")
+    planned.add_argument("--include-prebuilt", action="store_true", help="在 all 中也计划 kotlinc 等预制工具")
 
     built = add("build", "打一个包", cache=True)
     built.add_argument("--tool", required=True)
@@ -36,6 +37,7 @@ def _parser():
     made = add("prebuilt", "把在别处为 Android 构建好的归档打成包（kotlinc）")
     made.add_argument("tool")
     made.add_argument("--archive", required=True, help="构建好的归档")
+    made.add_argument("--revision", type=int, default=0, help="兼容旧 AIDE+ 的正数 revision；0 时取包内构建修订")
     made.add_argument("--out", default="out")
 
     verified = add("verify", "独立核对一个打好的包", cache=True)
@@ -56,12 +58,12 @@ def _parser():
     return parser
 
 
-def _tools(name):
+def _tools(name, include_prebuilt=False):
     """由上游发布重新打包的工具；在别处构建好的不归自动流程管"""
     tools = [load_tool(i) for i in (tool_ids() if name == "all" else [name])]
-    if name != "all" and isinstance(tools[0], Prebuilt):
+    if name != "all" and isinstance(tools[0], Prebuilt) and not include_prebuilt:
         raise PackagerError(f"{name} 用 prebuilt 命令打包，由人发布")
-    return [tool for tool in tools if not isinstance(tool, Prebuilt)]
+    return [tool for tool in tools if include_prebuilt or not isinstance(tool, Prebuilt)]
 
 
 def _metadata(archive):
@@ -86,7 +88,7 @@ def _known(args):
 
 
 def _plan(args):
-    tools = _tools(args.tool)
+    tools = _tools(args.tool, include_prebuilt=args.include_prebuilt or args.tool != "all")
     if args.version and len(tools) != 1:
         raise PackagerError("指定版本时要选一个工具")
     own = net.api_pages(f"repos/{repository()}/releases")
@@ -97,7 +99,7 @@ def _prebuilt(args):
     tool = load_tool(args.tool)
     if not isinstance(tool, Prebuilt):
         raise PackagerError(f"{args.tool} 由上游的发布打包，用 build")
-    archive, metadata = prebuilt.build(tool, args.archive, args.out)
+    archive, metadata = prebuilt.build(tool, args.archive, args.out, args.revision or None)
     for note in prebuilt.verify(tool, archive, metadata):
         print(note)
     print(archive)

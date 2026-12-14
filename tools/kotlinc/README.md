@@ -11,18 +11,16 @@ built in the AIDE+ repository; this repository only adds the package description
 AIDE+ 仓库的构建任务 `updateKotlinc` 把官方的 Maven 产物合并、换掉 Android 没有的 JDK 类、转成 DEX，得到 `kotlinc-toolchain.zip`。
 包里没有 glibc 运行库，应用在自己的进程里加载它。
 
-`tool.json` 的 `prebuilt.known` 钉住每个版本的 `toolchain.properties` 的 SHA-256；它列着每个文件的大小与 SHA-256。
-版本 `2.4.20-2` 即工具链的 `2.4.20-shared2`。
+`tool.json` 的 `prebuilt.known` 钉住每个内部构建版本的 `toolchain.properties` SHA-256；它列着每个文件的大小与 SHA-256。
+`2.4.20-2` 表示工具链构建 `2.4.20-shared2`，公开版本仍是 Kotlin 上游的 `2.4.20`。
 
 ## 打包与发布
 
-自动流程不管它（`plan`、`build`、`smoke` 都跳过或拒绝），由人发布：
+每天的上游检查不处理它；手动运行 *Actions → release* 可以选择 `kotlinc` 或 `all`，从现有 `kotlinc-2.4.20-2` 包中按清单还原工具链文件，再生成 `kotlinc-2.4.20` 官方 tag。发布描述保留正数兼容 `revision`，供已发布的 AIDE+ 使用。
 
 ```sh
-python -m packager prebuilt kotlinc --archive <AIDE+ 仓库>/tools/kotlinc/kotlinc-toolchain.zip --out out
-python -m packager verify out/kotlinc-2.4.20-2-android-arm64.zip     # 可选，prebuilt 已核对过一遍
-GITHUB_REPOSITORY=AndroidIDE-CN/AIDE-Plus-Tools GITHUB_SHA=$(git rev-parse origin/main) \
-  bash .github/scripts/publish.sh out kotlinc-2.4.20-2 stable
+python -m packager prebuilt kotlinc --archive kotlinc-2.4.20-2-android-arm64.zip --revision 3 --out out
+python -m packager verify out/kotlinc-2.4.20-android-arm64.zip
 ```
 
-新版本先把 `known` 里的一行加上并推到 main，再发布；发布后运行一次 *Actions → release*（或等每天的定时任务），`index.json` 就有它。
+同一上游版本重打时，从已有官方包还原清单文件，复用官方 tag、附件名和兼容 revision，并替换对应 Release 的同名资产；历史 `-N` Release 保留。没有历史包的新 Kotlin 版本须先在 `known` 中钉住清单，用 `prebuilt` 从 `kotlinc-toolchain.zip` 打包（没有旧版时 `--revision 1`），验证后手动首次发布三个附件。工作流可随后重建 `index.json`。

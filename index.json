@@ -299,6 +299,65 @@
         {
           "id": "kotlinc",
           "version": "2.4.20",
+          "revision": 3,
+          "channel": "stable",
+          "abi": "arm64-v8a",
+          "minApi": 26,
+          "entry": "lib/kotlinc-toolchain.jar",
+          "libraries": "lib",
+          "launch": "",
+          "requiresGlibc": "",
+          "upstream": {
+            "version": "2.4.20",
+            "tag": "v2.4.20",
+            "commit": "",
+            "page": "https://github.com/JetBrains/kotlin/releases/tag/v2.4.20",
+            "url": "https://github.com/JetBrains/kotlin/releases/tag/v2.4.20",
+            "sha256": "125b98fc3855dc4df5a7be62c48566a0069e32aedffb8ce87b6c8dbbe408bfe6",
+            "size": 0
+          },
+          "runtime": [],
+          "license": "Apache-2.0",
+          "licenses": [
+            {
+              "name": "Kotlin",
+              "spdx": "Apache-2.0",
+              "file": "licenses/Apache-2.0.txt",
+              "url": "https://github.com/JetBrains/kotlin"
+            },
+            {
+              "name": "Kotlin Symbol Processing",
+              "spdx": "Apache-2.0",
+              "file": "licenses/Apache-2.0.txt",
+              "url": "https://github.com/google/ksp"
+            },
+            {
+              "name": "Trove4j",
+              "spdx": "LGPL-2.1-or-later",
+              "file": "licenses/LGPL-2.1.txt",
+              "url": "https://github.com/JetBrains/intellij-deps-trove4j"
+            },
+            {
+              "name": "Other bundled libraries",
+              "spdx": "Apache-2.0 AND BSD-3-Clause AND BSD-2-Clause AND MIT",
+              "file": "licenses/kotlinc-third-party.txt",
+              "url": "https://github.com/JetBrains/kotlin/tree/master/license"
+            }
+          ],
+          "payload": {
+            "files": 15,
+            "bytes": 28357451
+          },
+          "tag": "kotlinc-2.4.20",
+          "sha256": "d428f1e7aef22f1edee5d4b0dcceb16bd3e6d53f5089669dae2e704b30b1a121",
+          "size": 27884677,
+          "expandedSize": 28359025,
+          "url": "https://github.com/AndroidIDE-CN/AIDE-Plus-Tools/releases/download/kotlinc-2.4.20/kotlinc-2.4.20-android-arm64.zip",
+          "publishedAt": "2026-12-14T13:41:37Z"
+        },
+        {
+          "id": "kotlinc",
+          "version": "2.4.20",
           "revision": 2,
           "channel": "stable",
           "abi": "arm64-v8a",

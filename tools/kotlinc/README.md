@@ -14,6 +14,11 @@ AIDE+ 仓库的构建任务 `updateKotlinc` 把官方的 Maven 产物合并、�
 `tool.json` 的 `prebuilt.known` 钉住每个内部构建版本的 `toolchain.properties` SHA-256；它列着每个文件的大小与 SHA-256。
 `2.4.20-2` 表示工具链构建 `2.4.20-shared2`，公开版本仍是 Kotlin 上游的 `2.4.20`。
 
+Kotlin 2.5.0 的 AIDE+ parser/profile 已准备好，但发布前必须由同一 compiler build 的 KSP2 驱动 kotlinc 与 KSP。
+截至 2026-12-14，KSP 2.3.15 的 `symbol-processing-aa` 仍声明 `META-INF/compiler.version=2.4.20-dev-6138`，
+所以 AIDE+ 的版本一致性检查会阻止生成错误的 2.5 包。本仓库不新增或发布伪装的 `kotlinc-2.5.0`；
+已发布的 `kotlinc-2.4.20` 和 `kotlinc-2.4.20-2` Release、下载地址及 `index.json` 条目保持不变。
+
 ## 打包与发布
 
 每天的上游检查不处理它；手动运行 *Actions → release* 可以选择 `kotlinc` 或 `all`，从现有 `kotlinc-2.4.20-2` 包中按清单还原工具链文件，再生成 `kotlinc-2.4.20` 官方 tag。发布描述保留正数兼容 `revision`，供已发布的 AIDE+ 使用。

@@ -61,11 +61,10 @@ python3 -m packager smoke  out/clice-1.0.0-android-arm64.zip   # 在 arm64 上�
 
 ## 发布
 
-`release.yml` 每天看上游有没有新的稳定版。手动运行（*Actions → release → Run workflow*）可以指定版本、发预发布版，
-或重打已发布的版本（`force`，复用同一官方 tag 与附件名）。手动选择 `kotlinc` 或 `all` 时也会从已发布的旧 kotlinc 包重封装。预发布版不会自动发布。
+不设定时发布。手动运行 `release.yml`（*Actions → release → Run workflow*），默认发布上游还没发过的最新稳定版；也可以指定版本、发预发布版，
+或重打已发布的版本（`force`，复用同一官方 tag 与附件名）。选择 `kotlinc` 或 `all` 时也会从已发布的旧 kotlinc 包重封装。预发布版要把通道选成 `preview` 才会发。
 
 仓库设置里 *Actions → General → Workflow permissions* 保持只读即可，工作流自己申请需要的权限。
-仓库 60 天没有活动时 GitHub 会停掉定时任务，重新启用这个工作流就行。
 
 ## 升级运行库
 

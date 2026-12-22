@@ -11,7 +11,8 @@
     "root": "clice"
   },
   "known": {
-    "1.0.0": "b7eb6ce65afb9cdc5229dadf1b1a561485dcdb292a06d68857cd6097716f08ba"
+    "1.0.0": "b7eb6ce65afb9cdc5229dadf1b1a561485dcdb292a06d68857cd6097716f08ba",
+    "1.2.0": "0001e2d8b520b88d5cf6fcadaacae8a8a4a10884d4ad542d3eac20a773460267"
   },
   "package": {
     "entry": "bin/clice",
@@ -66,7 +67,10 @@
         "--version"
       ],
       "expect": [
-        "clice version {version}"
+        [
+          "clice version {version}",
+          "clice version 1.0.0+g{commit}"
+        ]
       ]
     },
     {

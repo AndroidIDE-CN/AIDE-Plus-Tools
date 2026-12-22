@@ -21,7 +21,7 @@ Kotlin 2.5.0 的 AIDE+ parser/profile 已准备好，但发布前必须由同一
 
 ## 打包与发布
 
-每天的上游检查不处理它；手动运行 *Actions → release* 可以选择 `kotlinc` 或 `all`，从现有 `kotlinc-2.4.20-2` 包中按清单还原工具链文件，再生成 `kotlinc-2.4.20` 官方 tag。发布描述保留正数兼容 `revision`，供已发布的 AIDE+ 使用。
+没有定时发布；手动运行 *Actions → release* 可以选择 `kotlinc` 或 `all`，从现有 `kotlinc-2.4.20-2` 包中按清单还原工具链文件，再生成 `kotlinc-2.4.20` 官方 tag。发布描述保留正数兼容 `revision`，供已发布的 AIDE+ 使用。
 
 ```sh
 python -m packager prebuilt kotlinc --archive kotlinc-2.4.20-2-android-arm64.zip --revision 3 --out out

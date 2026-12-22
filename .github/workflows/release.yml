@@ -1,10 +1,8 @@
-# 每天看一次上游；有新的稳定版就打包、验证、发布，再更新 index.json。
-# 手动触发可以指定工具 / 版本 / 通道（预发布只能这样发），或用相同官方 tag 重打。
+# 只能手动触发（不设定时，省 Actions 额度）：上游有新的稳定版就打包、验证、发布，再更新 index.json。
+# 可以指定工具 / 版本 / 通道（预发布只能这样发），或用相同官方 tag 重打。
 name: release
 
 on:
-  schedule:
-    - cron: "17 3 * * *"
   workflow_dispatch:
     inputs:
       tool:
@@ -58,7 +56,7 @@ jobs:
           VERSION: ${{ inputs.version }}
           CHANNEL: ${{ inputs.channel || 'stable' }}
           FORCE: ${{ inputs.force && '--force' || '' }}
-          INCLUDE_PREBUILT: ${{ github.event_name == 'workflow_dispatch' && inputs.tool == 'all' && '--include-prebuilt' || '' }}
+          INCLUDE_PREBUILT: ${{ inputs.tool == 'all' && '--include-prebuilt' || '' }}
         run: python3 -m packager plan --tool "$TOOL" --version "$VERSION" --channel "$CHANNEL" $FORCE $INCLUDE_PREBUILT | tee -a "$GITHUB_STEP_SUMMARY"
       # 只提示，不自动升级：换运行库要人看过、冒烟过再改清单
       - name: Check for newer runtime libraries

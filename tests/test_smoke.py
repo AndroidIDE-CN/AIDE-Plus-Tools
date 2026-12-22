@@ -22,7 +22,8 @@ class SmokeTest(unittest.TestCase):
         self.base = Path(directory.name)
         self.archive = self.base / "demo.zip"
         archives.write_zip(self.archive, "demo", [
-            Entry("server.py", SERVER, True), Entry("aide-component.json", b'{"version": "1.2.0"}')])
+            Entry("server.py", SERVER, True),
+            Entry("aide-component.json", b'{"version": "1.2.0", "upstream": {"commit": "%s"}}' % fixtures.COMMIT.encode())])
         (self.base / "sample").mkdir()
         (self.base / "sample" / "main.txt").write_text("first\npoint.\n", encoding="utf-8")
 
@@ -49,6 +50,15 @@ class SmokeTest(unittest.TestCase):
                 self.command(code, **step)
         with self.assertRaises(PackagerError):
             self.run_step(type="command", run=["{root}/does-not-exist"])
+
+    def test_any_one_of_the_alternatives_is_enough(self):
+        expect = [["version {version}", "version 1.0.0+g{commit}"]]
+        for printed in ("1.2.0", "1.0.0+g" + fixtures.COMMIT[:7], "1.0.0+g" + fixtures.COMMIT[:9]):
+            with self.subTest(printed):
+                self.command(f"print('version {printed}')", expect=expect)
+        for printed in ("1.0.0", "1.1.0", "1.0.0+gfffffff"):
+            with self.subTest(printed), self.assertRaises(PackagerError):
+                self.command(f"print('version {printed}')", expect=expect)
 
     def test_the_sample_itself_is_not_changed(self):
         self.command("open('main.txt', 'w').close()", project="sample")

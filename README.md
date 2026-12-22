@@ -68,13 +68,12 @@ Under `qemu-user` the clice LSP smoke test cannot open its database (large spars
 
 ## Releasing
 
-`release.yml` looks for new stable upstream releases every day. Run it by hand (*Actions → release → Run workflow*) to
-choose a version, publish a preview, or rebuild an existing version (`force`, reuses its official tag and asset names).
-Selecting `kotlinc` or manual `all` also repackages kotlinc from its existing legacy package. Previews are never
-published automatically.
+Nothing is published on a schedule. Run `release.yml` by hand (*Actions → release → Run workflow*): by default it publishes
+the newest stable upstream releases that are not published yet. It can also take a version, publish a preview, or rebuild an
+existing version (`force`, reuses its official tag and asset names). Selecting `kotlinc` or `all` also repackages kotlinc
+from its existing legacy package. Previews are only published when the channel is set to `preview`.
 
 Repository settings: *Actions → General → Workflow permissions* can stay read-only, the workflows request what they need.
-GitHub disables schedules in repositories without activity for 60 days; re-enable the workflow if that happens.
 
 ## Upgrading the runtime libraries
 

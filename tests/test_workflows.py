@@ -76,15 +76,19 @@ class WorkflowTest(unittest.TestCase):
         self.assertIn("name: verified-", release["publish"])
         self.assertNotIn("name: built-", release["publish"])
 
-    def test_the_schedule_only_takes_stable_releases(self):
-        self.assertIn("schedule:", text("release.yml"))
+    def test_nothing_runs_on_a_schedule(self):
+        for path in WORKFLOWS:
+            with self.subTest(path.name):
+                self.assertNotIn("schedule:", path.read_text("utf-8"))
+
+    def test_releases_are_stable_by_default(self):
         self.assertIn("${{ inputs.channel || 'stable' }}", text("release.yml"))
 
     def test_the_manual_choices_list_every_tool(self):
         options = re.search(r"options: \[all, ([^\]]+)\]", text("release.yml")).group(1)
         self.assertEqual(tool_ids(), sorted(options.split(", ")))
 
-    def test_scheduled_all_skips_prebuilt_but_manual_all_includes_it(self):
+    def test_manual_all_includes_prebuilt(self):
         release = text("release.yml")
         self.assertIn("INCLUDE_PREBUILT:", release)
         self.assertIn("inputs.tool == 'all' && '--include-prebuilt'", release)

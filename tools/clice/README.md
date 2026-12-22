@@ -24,3 +24,6 @@ Upstream has no Android target. The package is the official aarch64 Linux build 
 
 `clice --version`，再起一次 `clice serve`：`initialize` → 打开 `smoke/main.cpp` → 等到“未声明的标识符”诊断 → 在 `point.` 后补全出 `width`
 → `shutdown` / `exit` 退出码 0。
+
+`clice --version` 不一定印发布的版本号：官方构建时看不到 git tag，就印占位的 `1.0.0+g<提交>`（1.2.0 印的是 `1.0.0+g125e55d`）。
+所以认两种输出：`{version}`，或占位版本加官方 tag 所指的提交；别的提交构建的不认。

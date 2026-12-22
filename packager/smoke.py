@@ -1,7 +1,8 @@
 """冒烟：把包解开，用包里的加载器与运行库真的跑起来。
 
 步骤写在 tool.json 的 smoke 里。占位符：{root} 安装根、{project} 样例工程（复制出来的）、{temp} 临时目录、
-{version} 版本号、{compiler} 本机的 C++ 编译器。
+{version} 版本号、{commit} 官方 tag 所指提交的前 7 位、{compiler} 本机的 C++ 编译器。
+expect 里的每一项都要出现在输出里；一项写成列表时，出现其中一个就行。
 """
 
 import json
@@ -36,8 +37,9 @@ def run(tool, archive, log=print):
         # 路径带空格与非 ASCII：顺便验证启动不依赖路径里没有这些字符
         base = Path(temp).resolve()
         extract(archive, base / "install dir")
-        version = json.loads((base / "install dir" / tool.id / "aide-component.json").read_text("utf-8"))["version"]
-        values = {"root": str(base / "install dir" / tool.id), "temp": str(base / "temp"), "version": version,
+        described = json.loads((base / "install dir" / tool.id / "aide-component.json").read_text("utf-8"))
+        values = {"root": str(base / "install dir" / tool.id), "temp": str(base / "temp"),
+                  "version": described["version"], "commit": described["upstream"]["commit"][:7],
                   "compiler": next((c for c in map(shutil.which, ("clang++", "g++", "c++")) if c), "clang++")}
         (base / "temp").mkdir()
         for index, step in enumerate(tool.smoke):
@@ -84,9 +86,10 @@ def _command(step, values, log):
     log("    " + output.strip().replace("\n", "\n    ")[:2000])
     if done.returncode != 0:
         raise PackagerError(f"{step['title']}：退出码 {done.returncode}")
-    for text in _fill(step.get("expect", []), values):
-        if text not in output:
-            raise PackagerError(f"{step['title']}：输出里没有 {text!r}")
+    for wanted in _fill(step.get("expect", []), values):
+        choices = [wanted] if isinstance(wanted, str) else wanted
+        if not any(text in output for text in choices):
+            raise PackagerError(f"{step['title']}：输出里没有 {' 或 '.join(map(repr, choices))}")
     for path in _fill(step.get("exists", []), values):
         if not os.path.exists(path):
             raise PackagerError(f"{step['title']}：没有生成 {path}")
